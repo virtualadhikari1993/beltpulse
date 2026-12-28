@@ -7,9 +7,9 @@
 - Video papers combine many frames, but they must **learn how things move** (optical flow), because in normal video everything moves freely.
 
 On a conveyor, the motion is almost free to measure: the whole belt shifts by one number per frame (phase correlation). BeltPulse uses that number to line up the frames.
-It is roughly FGFA (a video detector, paper 08) with optical flow replaced by belt physics, plus a small attention window for objects that roll.
+It is roughly FGFA (a video detector, paper 07) with optical flow replaced by belt physics, plus a small attention window for objects that roll.
 
-**Groups:** A. problem and data (01–05) · B. belt motion (06) · C. features (07, 13) · D. fusing frames (08–10) · E. attention, glare, loss (11, 12, 14, 15).
+**Groups:** A. problem and data (01–04) · B. belt motion (05) · C. features (06, 12) · D. fusing frames (07–09) · E. attention, glare, loss (10, 11, 13, 14).
 
 **New ideas from the reading** were added to [extensions.md](extensions.md) as E17–E19.
 
