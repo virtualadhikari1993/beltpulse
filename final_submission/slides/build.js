@@ -166,9 +166,9 @@ section("Motivation");
     { text: "a camera above an iron-ore conveyor belt films the ore going past, and BeltPulse-Net marks, in every frame, where a foreign object is (wood, plastic, a lost tool, a rock of the wrong mineral), even when lamp glare hides it in that frame.", options: { color: HEX.ink } },
   ], { x: M + 0.3, y: 1.38, w: CW - 0.6, h: 1.0, fontSize: 16, valign: "middle", margin: 0, isTextBox: true });
   const steps = [
-    ["What the camera sees", "ex_in_tminus.jpg", "Iron ore moving on the belt, with a wood stick lying among it.", C.accent4],
-    ["The problem: glare", "ex_in_t_glare.jpg", "A few frames later a lamp reflection washes out the same spot. Looking at this frame alone, a detector can miss the stick or mistake the glare for an object.", C.accent2],
-    ["The key fact: the belt moves", "ex_in_tplus.jpg", "The stick is still visible in nearby frames, shifted by a distance we can measure from the video itself.", C.accent3],
+    ["What the camera sees", "ex_in_tminus.jpg", "Iron ore moving on the belt; a wood stick is just entering on the right.", C.accent4],
+    ["The problem: glare", "ex_in_t_glare.jpg", "In the frame we must judge (t), a lamp reflection washes out the stick. Looking at this frame alone, a detector can miss it or mistake the glare for an object.", C.accent2],
+    ["The key fact: the belt moves", "ex_in_tplus.jpg", "A few frames later the stick has moved left with the belt, clear of the glare, by a distance we can measure from the video itself.", C.accent3],
     ["The output: an impurity map", "ex_pred_beltpulse.jpg", "BeltPulse-Net lines the frames up, combines them and marks the stick (red) in the glared frame.", C.accent1],
   ];
   steps.forEach(([h, f, t, col], i) => {
@@ -234,8 +234,8 @@ section("Problem statement");
     { text: "given a short stretch of belt video around a target frame t, mark every square of frame t that contains a foreign object, even when frame t itself is spoiled by glare, motion blur or a rolling object.", options: { color: HEX.ink } },
   ], { x: M + 0.3, y: 1.38, w: CW - 0.6, h: 0.94, fontSize: 16, valign: "middle", margin: 0, isTextBox: true });
   // input -> model -> output
-  label(s, "Input: frame t and its neighbours (3 or 8 frames)", M, 2.55, 5.3, 0.35, { size: 14, bold: true });
-  [["ex_in_tminus.jpg", "t − k"], ["ex_in_t_glare.jpg", "t (glare)"], ["ex_in_tplus.jpg", "t + k"]].forEach(([f, l], i) => {
+  label(s, "Input: frame t and its neighbours (3 or 8 frames; 3 of 8 shown)", M, 2.55, 5.3, 0.35, { size: 14, bold: true });
+  [["ex_in_tminus.jpg", "t − 3k (earlier)"], ["ex_in_t_glare.jpg", "t (glare)"], ["ex_in_tplus.jpg", "t + 4k (later)"]].forEach(([f, l], i) => {
     const x = M + i * 1.8;
     img(s, "final_submission/slides/figs/" + f, x, 3.05, 1.7, 0.94, { alt: "input frame " + l });
     label(s, l, x, 4.05, 1.7, 0.3, { size: 12, align: "center", color: HEX.slate });
