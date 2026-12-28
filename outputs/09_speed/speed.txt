@@ -1,0 +1,8 @@
+GPU: NVIDIA GeForce RTX 3050 Laptop GPU, torch 2.5.1+cu121
+Timed: ResNet-18 (to layer3) on 1 frame + BeltPulse head on 1 sample, batch 1.
+Not timed: phase correlation, decoding, resizing, I/O. Camera budget at 120 fps: 8.33 ms per frame.
+
+3 views, 3x3 window (269,473 params), float32: ResNet   4.4 ms + BeltPulse   5.4 ms =   9.8 ms/frame ->   102 frames/s (slower than the 120 fps camera)
+3 views, 3x3 window (269,473 params), float16: ResNet   3.9 ms + BeltPulse   6.4 ms =  10.3 ms/frame ->    97 frames/s (slower than the 120 fps camera)
+8 views, 7x7 window (273,793 params), float32: ResNet   4.7 ms + BeltPulse  13.4 ms =  18.1 ms/frame ->    55 frames/s (slower than the 120 fps camera)
+8 views, 7x7 window (273,793 params), float16: ResNet   3.1 ms + BeltPulse  11.6 ms =  14.7 ms/frame ->    68 frames/s (slower than the 120 fps camera)

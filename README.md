@@ -1,14 +1,17 @@
 # BeltPulse-Net
 
 **Finding foreign objects under glare and rolling on an iron-ore conveyor belt, using the belt's own motion.**
-IITH MTech term project · final report, November 2026
+IITH MTech term project · final evaluation, December 2026
 
-[Web version of this report](https://virtualadhikari1993.github.io/beltpulse/) ·
-[Slides (PPTX)](reports/BeltPulse_Final_Report.pptx) ·
-[Architecture walkthrough](https://virtualadhikari1993.github.io/beltpulse/pipeline_architecture.html) ·
+**[Final report (PDF)](final_submission/BeltPulse_Report.pdf)** ·
+**[Slides (PDF)](final_submission/BeltPulse_Slides.pdf)** ([PPTX](final_submission/BeltPulse_Slides.pptx)) ·
+[Submission folder and links](final_submission/README.md) ·
+[Results index](outputs/README.md) ·
 [Repository guide](#repository-guide)
 
-<img src="docs/report/img/glare_examples.jpg" alt="Conveyor frames with glare spots and foreign objects among the ore" width="100%">
+<img src="docs/report/img/glare_examples.jpg" alt="Conveyor frames with synthetic glare spots and foreign objects among the ore" width="100%">
+
+*Dataset frames with synthetic glare spots of the kind used in training.*
 
 ---
 
@@ -20,12 +23,12 @@ at a predictable position. **BeltPulse-Net lines those frames up using the belt'
 
 | | result (test set: 5 videos never seen in training) |
 |---|---|
-| **Goal met** | Objects are detected under glare, motion blur and rolling. **Every trained multi-view model beats the single-frame model.** |
+| **Goal met** | Objects are detected under glare, motion blur and rolling. **Every belt-aligned multi-view model beats the single-frame model.** |
 | Best object IoU | **0.682** (8 views, feature average) vs **0.622** for one frame |
 | Object squares hidden under glare that are found | **0.88** vs 0.81 (8 views) · 0.85 vs 0.64 (3 views) |
 | Belt alignment | **+0.02 to +0.04** IoU overall, **+0.12** on one video (`canga3`), at no training cost |
-| Cross-frame attention | **Same accuracy as feature averaging** (0.626 vs 0.620 over 3 seeds) and **3× more stable** across seeds (sd 0.011 vs 0.033) |
-| Speed | ≈ 7 ms per frame (140–158 fps) on a laptop RTX 3050 |
+| Cross-frame attention | **Same accuracy as feature averaging** (0.626 vs 0.620 over 3 seeds) with a **3× smaller seed spread** (sd 0.011 vs 0.033); a glared view gets about a third of a clean view's weight at the same square |
+| Speed | ≈ 10 ms per frame (≈ 100 fps) for 3 views, 15–18 ms (55–68 fps) for 8 views, on a laptop RTX 3050: enough for every second frame of the 120 fps camera ([outputs/09_speed](outputs/09_speed/speed.txt)) |
 
 ---
 
@@ -65,12 +68,12 @@ The speed ranges from ~0 (belt stopped) to 48 px per frame. The shift is used tw
 
 <img src="docs/report/img/belt_speed.png" alt="Median belt speed per video" width="80%">
 
-### 3.2 Labels: drawn by an LLM, corrected and reviewed by a human
+### 3.2 Labels: drawn by an LLM, propagated by physics, reviewed by a human
 No location labels existed, so they were built in four steps:
-1. **LLM keyframe boxes:** an LLM drew boxes on 67 keyframes read from contact sheets.
+1. **LLM keyframe boxes:** an LLM (Claude) drew boxes on 67 keyframes read from contact sheets.
 2. **Belt-physics propagation:** the boxes were copied to neighbouring frames using the measured belt shift (2,858 more frames).
 3. **Rolling correction:** two-keyframe blending, plus 24 extra LLM keyframes where objects roll (flagged when the copied box is > 60 px off). Flagged intervals dropped from 14 to 7.
-4. **Human review:** all labels were reviewed and corrected by hand before the final training runs.
+4. **Human review:** all labels were reviewed by eye before the final training runs and kept as the final labels.
 
 Result: **2,949 labelled frames, 3,355 object boxes.**
 
@@ -87,11 +90,11 @@ A square counts as "object" if at least 25 % of it lies inside a box.
 | | 3-view variant | 8-view variant (T8w7) |
 |---|---|---|
 | views per sample | t − k, t, t + k | t − 3k … t + 4k |
-| k | smallest gap where the belt moved ≥ 96 px | same |
-| attention search window | 3 × 3 squares | 7 × 7 squares (follows objects that roll off the belt path) |
-| simulated glare | one random view (train); view t in half of test | each view with p = 0.3; view t in half of test |
+| k | smallest gap where the belt moved ≥ 96 px (at most 12) | ≥ 64 px (at most 12) |
+| attention search window | 3 × 3 squares | 7 × 7 squares (meant to follow objects that roll off the belt path) |
+| simulated glare | one random view (train); view t in half of test | each view with p = 0.3 (train and test); view t forced in half of test, so 65 % of test targets are glared |
 
-### 3.4 The per-frame model (269k trainable parameters)
+### 3.4 The per-frame model (269k trainable parameters; 274k with 8 views)
 <img src="docs/report/img/model.png" alt="Bottleneck and belt alignment, then two paths: fixed fusion into one map followed by local attention (avg, median, glareskip, single), or all views kept for cross-frame attention (beltpulse, noalign); both continue into spatial attention over all 880 squares and the head" width="100%">
 
 Every model has the same two attention blocks; only what block 1 sees differs:
@@ -154,26 +157,27 @@ All models share the backbone, bottleneck, both attention blocks, head, loss and
 Metric: **object IoU**, the overlap between predicted and true impurity squares, pooled over all test samples.
 **Recall under glare** is the share of object squares hidden by glare in the target frame that are still found.
 
-### 4.1 Three views: every multi-view model beats the single frame
+### 4.1 Three views: every trained multi-view model beats the single frame
 <img src="docs/report/img/bench_3view.png" alt="3-view test IoU per model" width="80%">
 
-- Feature averaging gains **+0.075 IoU** over the single frame (0.658 vs 0.583). Recall under glare rises from 0.64 to 0.85.
-- **Combine-then-decide wins:** fusing features beats voting on single-frame answers (best vote 0.620). The OR vote finds the most hidden squares (0.91) but doubles the false alarms.
+- Feature averaging gains **+0.075 IoU** over the single frame at seed 0 (0.658 vs 0.583; +0.037 averaged over 3 seeds). Recall under glare rises from 0.64 to 0.85.
+- **Combine-then-decide wins when aligned:** `avg`, `beltpulse` and `glareskip` beat every vote on single-frame answers (best vote 0.620); `median` ties it and `noalign` falls just below. The OR vote finds the most hidden squares (0.91) but raises false alarms 1.7×.
 
 ### 4.2 Eight views: the gains grow, and alignment matters more
 <img src="docs/report/img/bench_8view.png" alt="8-view test IoU per model" width="80%">
 
 - Best: **0.682** (feature average, AP 0.892). Cross-frame attention reaches 0.666.
 - Belt alignment adds **+0.040** (attention 0.666 vs noalign 0.626).
-- Voting catches up: with 8 views, one glared view is outvoted 7 to 1 (mean vote 0.671).
+- Voting catches up: with 8 views the few glared views of a sample are outvoted by the clean ones, and the mean vote (0.671) beats every fusion model except averaging.
+- Without alignment, `noalign` is only level with the single frame (0.626 vs 0.622).
 
-### 4.3 More views help every multi-view model
+### 4.3 More views help every trained multi-view model
 <img src="docs/report/img/views_3_vs_8.png" alt="3 views vs 8 views per model" width="100%">
 
 The 3-view numbers for feature average and cross-frame attention are 3-seed means. Test sets differ slightly (508 vs 490 samples), so compare trends.
 The single frame only ever sees one view, so its change reflects the slightly different test set.
 
-### 4.4 Cross-frame attention ≈ feature averaging, and 3× more stable
+### 4.4 Cross-frame attention ≈ feature averaging, with a 3× smaller seed spread
 <img src="docs/report/img/seeds.png" alt="Test IoU by training seed" width="70%">
 
 | test object IoU (3 views) | seed 0 | seed 1 | seed 2 | mean ± sd |
@@ -182,33 +186,34 @@ The single frame only ever sees one view, so its change reflects the slightly di
 | cross-frame attention (`beltpulse`) | 0.635 | 0.629 | 0.614 | **0.626 ± 0.011** |
 
 - **Equivalent accuracy:** the 0.006 gap is far inside the seed-to-seed spread.
-- **More reliable to train:** any single run lands close to the mean.
-- **Fewer false alarms** on most test videos (e.g. `things_3`: ~2,900 vs 5,400–6,300 false-alarm squares on seeds 1–2).
+- **More reliable to train:** any single run lands close to the mean (three seeds: indicative, not proven).
+- **False alarms:** fewer on four of five test videos for seeds 0–1 (e.g. `things_3`: ~2,900 vs 5,400–6,300 squares on seeds 1–2), but not for seed 2, and more than averaging with 8 views.
 - Trade-off: averaging keeps slightly higher recall under glare (0.85–0.87 vs 0.77–0.83).
 
-### 4.5 Under glare, the glare spot is ignored and the object is kept
+### 4.5 Under (synthetic) glare, the object is kept and far less glare is marked
 Columns: three input views · truth (green) · single-frame prediction (red) · multi-view (cross-frame attention) prediction (red).
-The single-frame model mistakes the glare blob for an object; the multi-view model does not.
+The single-frame model marks much of the glare blob as an object; the multi-view model far less.
 
 <img src="docs/report/img/example_glare_1.jpg" alt="Example under glare 1" width="100%">
 <img src="docs/report/img/example_glare_2.jpg" alt="Example under glare 2" width="100%">
 <img src="docs/report/img/example_glare_3.jpg" alt="Example under glare 3, 8 views" width="100%">
 
 ### 4.6 Real glare, motion blur and rolling: the hardest test video
-`jaspilito_4` is the only test video with real (not simulated) glare, strong motion blur and two rolling intervals.
+`jaspilito_4` is the only test video with real (not simulated) glare, strong motion blur and two rolling intervals. About half of its test samples also carry simulated glare.
 
 <img src="docs/report/img/real_glare_rolling.png" alt="jaspilito_4 IoU per model, 3 vs 8 views" width="100%">
 
-- **Detected under real glare and rolling:** with 8 views the aligned fusion models reach 0.73–0.75 IoU and the mean vote 0.76 on this video (single frame: 0.63 with 3 views, 0.70 with 8).
-- With 3 views, the gain over the single frame is **+0.11** (0.628 → 0.735 median, 0.725 feature average).
-- The **7 × 7 search window** lets attention follow an object that drifts off the belt path.
-- **Alignment is decisive on `canga3`:** attention 0.730 vs noalign 0.612 (3 views), 0.726 vs 0.607 (8 views), with about 1,500 vs 3,800 false-alarm squares.
+- **Detected under real glare and rolling:** with 8 views `avg`, `median` and `beltpulse` reach 0.73–0.75 IoU and the mean vote 0.76 on this video (single frame: 0.63 with 3 views, 0.70 with 8). So here the gain comes from aligning several views, not from learned weights.
+- With 3 views the trained fusion models reach 0.70–0.74 vs 0.628 (best: `median`, 0.735).
+- The **7 × 7 search window** may help attention follow an object that drifts off the belt path (not tested separately).
+- **Alignment is decisive on `canga3`:** attention 0.730 vs noalign 0.612 (3 views), 0.726 vs 0.607 (8 views), with about 1,600 vs 3,800 false-alarm squares (8 views).
 
 ### 4.7 What cross-frame attention learned: distrust glared views
-<img src="docs/report/img/attention_weights.png" alt="Average attention weight for glared and clean views" width="70%">
+<img src="docs/report/img/attention_weights.png" alt="Attention weight of the glared view vs clean views at the same glared object square" width="70%">
 
-- **3 views:** a glared view gets about half the weight of a clean one (0.16 vs 0.34; equal weights would be 0.33).
-- **8 views:** glared 0.088 vs clean 0.128 (equal weights would be 0.125). With many clean views available, the model needs to single out glare less.
+Compared at the same square: at every glared object square, the glared view's weight vs the mean weight of the valid clean views there ([outputs/07_eval/attention_per_square.md](outputs/07_eval/attention_per_square.md), `src/07c_attention_per_square.py`).
+- **3 views:** a glared view gets about a third of a clean view's weight (seed 0: 0.160 vs 0.490; seeds 1–2: 0.126 vs 0.510, 0.194 vs 0.467; equal weights would be 0.33).
+- **8 views:** glared 0.087 vs clean 0.158, about half (equal weights would be 0.125). With many clean views available, the model needs to single out glare less.
 - **Learned, not hand-coded:** no glare label was given; the model found this from the detection task alone.
 
 <img src="docs/report/img/attention_square.jpg" alt="Attention inside each 7 by 7 window for one square across eight views" width="60%">
@@ -216,7 +221,7 @@ The single-frame model mistakes the glare blob for an object; the multi-view mod
 *One square under glare, 8 views: yellow = where attention looks inside each 7 × 7 window; cyan dot = its centre of mass.*
 
 ### 4.8 Per test video (8 views)
-Each cell is object IoU / false-alarm squares. `iron_ore_4` is ore only, so any detection there is a false alarm; about 162,800 squares were scored on it.
+Each cell is object IoU / false-alarm squares. `iron_ore_4` is ore only, so any detection there is a false alarm; about 152,200 squares were scored on it.
 
 | model | 7_wood_3 | canga3 | jaspilito_4 | things_3 | iron_ore_4 false alarms |
 |---|---|---|---|---|---|
@@ -230,26 +235,28 @@ Each cell is object IoU / false-alarm squares. `iron_ore_4` is ore only, so any 
 
 - Every aligned multi-view model beats the single frame on `canga3`, `things_3` and `7_wood_3`, and all except `glareskip` do on `jaspilito_4`. `noalign` (no belt alignment) falls below the single frame on `canga3`, `jaspilito_4` and `things_3`.
 - False alarms stay small: even the highest, 518 squares, is 0.3 % of the ore-only video.
-- `glareskip`'s fixed whiteness rule fails on real glare (0.538): it drops views that still show the object. Learned fusion avoids this.
+- `glareskip`'s fixed whiteness rule breaks down on `jaspilito_4` with 8 views (0.538, vs 0.716 with 3 views): with several glared views per sample it drops views that still show the object.
 
 ---
 
 ## 5. Conclusions
 
-1. **The goal is met.** Foreign objects are detected under glare, motion blur and rolling by fusing belt-aligned views. Every trained multi-view model beats the single frame
+1. **The goal is met.** Foreign objects are detected under glare, motion blur and rolling by fusing belt-aligned views. Every belt-aligned multi-view model beats the single frame
    (8 views: 0.682 vs 0.622 IoU; recall under glare 0.88 vs 0.81).
 2. **Belt alignment works.** The physics shift adds +0.02 (3 views) to +0.04 (8 views) IoU, and +0.12 on `canga3`, at no training cost.
-3. **More views help.** 8 views with a 7 × 7 window beat 3 views for every multi-view model.
-4. **Cross-frame attention ≈ feature averaging in accuracy, and 3× more stable across seeds.** It gives fewer false alarms on most videos and a readable trust weight per view.
+3. **More views help.** 8 views with a 7 × 7 window beat 3 views for every trained multi-view model.
+4. **Cross-frame attention ≈ feature averaging in accuracy, with a 3× smaller seed spread.** It gives a readable trust weight per view; its false alarms are not lower in general.
+5. **Speed:** ≈ 100 fps (3 views) and 55–68 fps (8 views) on a laptop GPU, so every second frame of the 120 fps camera can be scored.
 
 ## 6. Limitations
 
-- **Labels:** LLM boxes are about ±30–50 px. Human review corrected them, but square-level IoU is still limited by box precision.
+- **Labels:** LLM boxes are about ±30–50 px (a visual estimate). They were reviewed by eye, but square-level IoU is still limited by box precision. Labels are copied with the same belt shift the aligned models use.
 - **Seeds:** there are 3 seeds for `avg` and `beltpulse` at 3 views; the 8-view run is one seed, so gaps under ~0.03 there are not significant.
 - **Counting:** counting objects by connected blobs is weak (1.63 regions per object, exact count 55 %), so the output is a per-square impurity map, not an object count.
-- **Validation vs test:** validation IoU (~0.75) is above test (~0.65). The test videos are harder, and validation has only 3 videos.
+- **Validation vs test:** validation IoU (0.71–0.77) is above test (~0.65). The test videos are harder, validation has only 3 videos, and the checkpoint is chosen on validation.
 - **Rolling:** rolling is covered by the test video and the wide window, but there is no separate rolling-only score yet.
-- **Simulated glare:** most glare is painted on. `jaspilito_4` is the only real-glare test video, and multi-view still gains +0.05 to +0.11 IoU there.
+- **Simulated glare:** most glare is painted on, by the same generator in training and test. `jaspilito_4` is the only real-glare test video (half its samples also carry simulated glare), and multi-view still gains +0.03 to +0.11 IoU there.
+- **Speed:** the network does not keep up with every frame of the 120 fps camera; phase correlation and decoding are not included in the timing.
 
 ## 7. Next steps
 
@@ -277,9 +284,9 @@ and ideas beyond the core pipeline are in [docs/extensions.md](docs/extensions.m
 | 04b | 8 views + 7 × 7 window (variant `T8w7`) | `src/04b_build_samples_multi.py` | [docs/04b_multiview.md](docs/04b_multiview.md) |
 | 05 | Extract & cache ResNet features | `src/05_extract_features.py` | [docs/05_features.md](docs/05_features.md) |
 | 06 | Train the six models (`--seed N` for extra seeds) | `src/model.py`, `src/dataset.py`, `src/06_train.py` | [docs/06_model_and_training.md](docs/06_model_and_training.md) |
-| 07 | Evaluate (+ votes, AP, per video) | `src/07_evaluate.py`, `src/07b_multi_object.py` | [docs/07_evaluation.md](docs/07_evaluation.md) |
+| 07 | Evaluate (+ votes, AP, per video; attention at the same square) | `src/07_evaluate.py`, `src/07b_multi_object.py`, `src/07c_attention_per_square.py` | [docs/07_evaluation.md](docs/07_evaluation.md) |
 | 08 | Look inside the attention | `src/08_explain_attention.py` | [docs/08_attention_explained.md](docs/08_attention_explained.md) |
-| 09 | Speed check | `src/09_speed.py` | ≈ 7 ms/frame on RTX 3050 |
+| 09 | Speed check | `src/09_speed.py` | ≈ 10 ms/frame (3 views), 15–18 ms (8 views) on RTX 3050: [outputs/09_speed/speed.txt](outputs/09_speed/speed.txt) |
 | 10 | One decision per object (smoke test only; not part of the reported pipeline) | `src/10_per_object.py` | [docs/10_per_object.md](docs/10_per_object.md) |
 | 11 | Final report: slides + this page | `reports/final_report/` | [docs/11_final_report.md](docs/11_final_report.md) |
 | 12 | Literature review (14 papers, one-click PDF links + summaries) | `literature/` | [docs/12_literature_review.md](docs/12_literature_review.md) |
@@ -292,6 +299,8 @@ and ideas beyond the core pipeline are in [docs/extensions.md](docs/extensions.m
 .venv\Scripts\python scripts\run_full.py --seed 1 --modes avg beltpulse --from 06   # extra seed
 ```
 Steps 01–04 only need re-running when labels change (`03c` → `04`).
+The raw videos are not in git: download the Mendeley zip and unpack it into `data/raw/ironore/` before step 01.
+The trained weights are committed in `data/models/`, so step 07 can be re-run without training once the features (step 05) are cached.
 
 ### Setup
 ```powershell
@@ -307,6 +316,7 @@ data/labels/        keyframes, keyframe boxes, propagated boxes
 src/                one script per step, numbered; common.py = shared helpers
 scripts/            unattended runner and queues
 outputs/<step>/     pictures and metrics produced by each step
-docs/               one note per activity; docs/index.html = web report
-reports/            slide decks (final: BeltPulse_Final_Report.pptx)
+docs/               one note per activity; docs/index.html = older web version of the report
+reports/            earlier slide decks and the builders of the figures
+final_submission/   submitted report (PDF + LaTeX) and slides (PPTX + PDF)
 ```

@@ -1,6 +1,7 @@
 # Literature
 
 The 14 papers I read for BeltPulse-Net. **Every PDF link below downloads the paper with one click**, and none needs a login.
+All 14 downloaded PDFs are also in one folder: [Google Drive](https://drive.google.com/drive/folders/1qKQjC6lns9W2oE3kEQQw-povBJxNtSt7) (papers 04–14 are linked from their open sources here rather than stored in git, for licence reasons).
 All 14 are covered in the [literature review](literature_review.md). ★ marks the seven core papers, which also have a shorter review of their own ([top_papers/literature_review.md](top_papers/literature_review.md)).
 
 | # | Paper | PDF (one click) | Source |

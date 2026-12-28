@@ -99,8 +99,10 @@ grouped("views_3_vs_8.png", "More views help every multi-view model (test object
         [0.583, 0.620, 0.621, 0.630, 0.615, 0.626, 0.620], [0.622, 0.671, 0.647, 0.640, 0.626, 0.666, 0.682], "3 views", "8 views", 0.5, 0.72)
 grouped("seeds.png", "Three training seeds, 3 views (test object IoU)", ["seed 0", "seed 1", "seed 2", "mean"],
         [0.658, 0.599, 0.604, 0.620], [0.635, 0.629, 0.614, 0.626], "feature average (sd 0.033)", "cross-frame attention (sd 0.011)", 0.55, 0.68, w=7.5)
-grouped("attention_weights.png", "Average attention weight per view on object squares", ["3 views, seed 0", "3 views, seed 1", "8 views"],
-        [0.160, 0.126, 0.088], [0.340, 0.342, 0.128], "glared view", "clean view", 0, 0.4, ca=RUST, w=7.5)
+# attention at glared object squares, glared view vs valid clean views at the SAME square (outputs/07_eval/attention_per_square.md)
+grouped("attention_weights.png", "Attention weight at glared object squares (same square)",
+        ["3 views,\nseed 0", "3 views,\nseed 1", "3 views,\nseed 2", "8 views"],
+        [0.160, 0.126, 0.194, 0.087], [0.490, 0.510, 0.467, 0.158], "glared view", "clean view (same square)", 0, 0.6, ca=RUST, w=7.5)
 grouped("real_glare_rolling.png", "jaspilito_4: real glare, motion blur and rolling (test object IoU)",
         ["single\nframe", "single +\nmean vote", "noalign", "cross-frame\nattention", "median", "feature\naverage"],
         [0.628, 0.678, 0.704, 0.699, 0.735, 0.725], [0.705, 0.756, 0.678, 0.751, 0.730, 0.747], "3 views", "8 views", 0.55, 0.80, fmt="{:.2f}")

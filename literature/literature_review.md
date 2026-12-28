@@ -7,7 +7,7 @@ Three recent papers show where that work stands. All three use a single-frame YO
 
 Luo et al. (2023) [01] work with images from an inspection robot in a dusty mine. They first clear the haze with the dark-channel dehazing method, then make YOLOv5s lighter: the C3 modules in the backbone are rebuilt with partial convolutions (PConv), and a parameter-free attention module (SimAM) is added.
 They report 94.9 % detection accuracy on their own dataset, 2.5 points above YOLOv5s, with 43.1 % fewer parameters and 54.1 % less inference time.
-The paper is useful to us mainly as a reminder that speed matters. A belt detector has to keep up with the belt, which is why we also report BeltPulse's speed (about 7 ms per frame on a laptop GPU).
+The paper is useful to us mainly as a reminder that speed matters. A belt detector has to keep up with the belt, which is why we also report BeltPulse's speed (about 10 ms per frame with 3 views on a laptop GPU, enough for every second frame of the 120 fps camera).
 
 Fan et al. (2024) [02] detect foreign objects in coal flow with a heavily modified YOLOv5s: soft-NMS for crowded scenes, SimOTA label assignment for ambiguous samples, Slide Loss to focus on hard samples, Inner-SIoU for box regression, and Group-Taylor pruning down to a 1.2 MB model.
 They report 91.3 % mAP@0.5 on their own data, at 33 to 66 fps depending on the device.
@@ -75,13 +75,13 @@ Our search window (3 × 3 or 7 × 7 squares around where physics says the object
 Wu et al. (2019) [09], SELSA, drop position altogether. They argue that methods built on nearby frames miss useful evidence, so they gather object proposals from frames picked at random across the whole video and combine them by how similar they look.
 They show that this is closely related to spectral clustering, and with a ResNet-101 Faster R-CNN it reaches 80.25 % mAP on ImageNet VID, 6.6 points above their single-frame baseline, without any post-processing across frames.
 Similarity alone would not work well on a belt, because one piece of hematite looks much like the next. A square of ore would match hundreds of other ore squares. On a belt, position (where the belt has carried the object) is the stronger clue, and similarity is only useful within the small window that physics points to.
-SELSA's idea of spreading the views out does carry over, though. We space our views at least 96 px of belt travel apart, so that a glare spot does not cover the same part of the object in every view.
+SELSA's idea of spreading the views out does carry over, though. We space our views at least 96 px (3 views) or 64 px (8 views) of belt travel apart, so that a glare spot does not cover the same part of the object in every view.
 
 ## 6. Attention over space and time
 
 The attention we use to pick the right square within that window is a restricted form of the non-local block of Wang et al. (2018) [11]. There, each position in a video feature map gathers information from every other position in space and time, weighted by similarity.
 Full non-local attention over eight frames of 880 squares would be slow, and most of those links would join unrelated pieces of ore. Physics tells us where to look, so each square attends only to a small window in each view.
-This is a large part of why the model runs at about 7 ms per frame.
+This is what lets the 8-view, 7 × 7 model fit in the 4 GB of the laptop GPU (it runs at 15–18 ms per frame).
 
 The attention itself is the scaled dot-product, multi-head attention of Vaswani et al. (2017) [10]. In the Transformer, every token is turned into a query, a key and a value, and each token's output is a softmax-weighted sum of the values, with weights from query-key match scores divided by the square root of the key width.
 Several such heads run side by side, and each attention layer is followed by a small feed-forward network. Without any recurrence, the Transformer set a new state of the art in machine translation (28.4 BLEU on WMT 2014 English–German).

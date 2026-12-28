@@ -151,7 +151,7 @@ section("Title");
     { text: "Term project 2026 · final evaluation", options: { fontSize: 13, color: "9BA7B1" } },
   ], { placeholder: "body" });
   const r = img(s, "outputs/04_samples/glare_examples.jpg", 8.4, 1.1, 4.33, 5.0, { alt: "Conveyor frames with glare spots and foreign objects among the ore" });
-  label(s, "Belt frames with glare spots; foreign objects among the ore", r.x, r.y + r.h + 0.12, r.w, 0.4, { size: 11, color: "9BA7B1", italic: true });
+  label(s, "Belt frames with synthetic glare spots (as used in training); foreign objects among the ore", r.x, r.y + r.h + 0.12, r.w, 0.4, { size: 11, color: "9BA7B1", italic: true });
   s.addNotes("BeltPulse-Net detects foreign objects on an iron-ore conveyor belt from one overhead camera. A glare spot or motion blur can hide an object in one frame; the belt's measurable motion lets us line up several frames of the same object and combine them.");
 }
 
@@ -167,7 +167,7 @@ section("Motivation");
   ], { x: M + 0.3, y: 1.38, w: CW - 0.6, h: 1.0, fontSize: 16, valign: "middle", margin: 0, isTextBox: true });
   const steps = [
     ["What the camera sees", "ex_in_tminus.jpg", "Iron ore moving on the belt; a wood stick is just entering on the right.", C.accent4],
-    ["The problem: glare", "ex_in_t_glare.jpg", "In the frame we must judge (t), a lamp reflection washes out the stick. Looking at this frame alone, a detector can miss it or mistake the glare for an object.", C.accent2],
+    ["The problem: glare", "ex_in_t_glare.jpg", "In the frame we must judge (t), a glare spot (here synthetic, as in training) washes out the stick. From this frame alone, a detector can miss it or mistake the glare for an object.", C.accent2],
     ["The key fact: the belt moves", "ex_in_tplus.jpg", "A few frames later the stick has moved left with the belt, clear of the glare, by a distance we can measure from the video itself.", C.accent3],
     ["The output: an impurity map", "ex_pred_beltpulse.jpg", "BeltPulse-Net lines the frames up, combines them and marks the stick (red) in the glared frame.", C.accent1],
   ];
@@ -188,12 +188,12 @@ section("Motivation");
 // 3 - prior work
 {
   const s = content("Prior work and the gap",
-    "Belt detectors from coal mining work one frame at a time. Video detectors combine frames but must learn motion. On a belt, motion is close to a known rigid shift, which no belt-inspection work we found has used.");
+    "Belt detectors from coal mining work one frame at a time. Video detectors combine frames but must learn motion. On a belt, motion is close to a known rigid shift; we are not aware of a belt foreign-object detector that uses it to align frames before fusing them.");
   const cols = [
     ["Belt foreign-object detection", C.accent4, [
       ["Luo 2023:", "lighter YOLOv5 for coal-mine belts"],
       ["Fan 2024:", "YOLOv5s for objects buried in coal or dust"],
-      ["Chen 2022:", "YOLOv4 in low light, GridMask occlusion"],
+      ["Chen 2022:", "low-light enhancement + YOLOv4, GridMask occlusion"],
       ["Jin 2026:", "unsupervised anomaly maps on coal belts"],
     ], "All single-frame: occlusion is handled within one image."],
     ["Video object detection", C.accent4, [
@@ -205,7 +205,7 @@ section("Motivation");
     ["Tools we build on", C.accent4, [
       ["Ren 2010:", "sub-pixel phase correlation, robust to noise"],
       ["ResNet 2016:", "frozen ImageNet backbone"],
-      ["PatchCore 2022:", "frozen ResNet patches for industrial anomalies"],
+      ["PatchCore 2022:", "frozen (Wide-)ResNet patches for industrial anomalies"],
       ["M2-Net 2022, V-Net 2016:", "glare removal; Dice loss"],
     ], "We work around glare with other frames instead of removing it."],
   ];
@@ -219,7 +219,7 @@ section("Motivation");
   card(s, M, 5.45, CW, 1.3, HEX.paleTeal);
   s.addText([
     { text: "Gap: ", options: { bold: true, color: HEX.ink } },
-    { text: "no conveyor-belt work fuses several frames, and none uses the belt's measurable motion to align them. On a belt the alignment that FGFA and STSN learn can be computed by physics, leaving the network only one decision: which views to trust.", options: { color: HEX.ink } },
+    { text: "the belt detectors we reviewed decide from one frame, and we know of no belt foreign-object detector that aligns frames by the belt's measured motion before fusing them. On a belt the alignment that FGFA and STSN learn can be computed by physics, leaving the network one decision: which views to trust.", options: { color: HEX.ink } },
   ], { x: M + 0.3, y: 5.5, w: CW - 0.6, h: 1.2, fontSize: 16, valign: "middle", margin: 0, isTextBox: true });
 }
 
@@ -227,7 +227,7 @@ section("Motivation");
 section("Problem statement");
 {
   const s = content("Problem statement: input, output and goals",
-    "Input: the target frame plus its neighbouring frames, 3 or 8 in total. Output: a score for every square of the target frame saying whether it contains a foreign object. Each square is 32 by 32 pixels of the camera image, 22 by 40 squares per frame. Four goals: cope with glare and blur, cope with rolling objects, measure what alignment and attention add, and run in real time.");
+    "Input: the target frame plus its neighbouring frames, 3 or 8 in total. Output: a score for every square of the target frame saying whether it contains a foreign object. Each square is 16 pixels in the 640 by 352 image the network sees, about 32 pixels of the camera image; 22 by 40 squares per frame. Four goals: cope with glare and blur, cope with rolling objects, measure what alignment and attention add, and run in real time.");
   card(s, M, 1.35, CW, 1.0, HEX.paleTeal);
   s.addText([
     { text: "Task: ", options: { bold: true, color: HEX.ink } },
@@ -247,7 +247,7 @@ section("Problem statement");
   s.addShape(pres.shapes.RIGHT_ARROW, { x: 9.1, y: 3.3, w: 0.45, h: 0.45, fill: { color: HEX.slate }, line: { type: "none" } });
   label(s, "Output: impurity map of frame t", 9.65, 2.55, 3.1, 0.35, { size: 14, bold: true });
   img(s, "final_submission/slides/figs/ex_pred_beltpulse.jpg", 9.65, 2.95, 3.08, 1.7, { alt: "Output impurity map with the wood stick marked in red", align: "l" });
-  label(s, "a score per 32 × 32-px square (22 × 40 squares per frame); red = foreign object", M + 9.05, 4.7, 3.08, 0.5, { size: 11, color: HEX.slate });
+  label(s, "a score per square (22 × 40 per frame; ≈ 32 px of the camera frame); red = foreign object", M + 9.05, 4.7, 3.08, 0.5, { size: 11, color: HEX.slate });
   const goals = [
     ["G1  Glare and blur", "Find the object even when the target frame is spoiled."],
     ["G2  Rolling objects", "Rocks roll and sticks turn, so they don't move exactly with the belt."],
@@ -281,7 +281,7 @@ section("Dataset");
     ["LLM keyframes", "An LLM drew boxes on 67 keyframes shown as contact sheets."],
     ["Belt physics", "Boxes copied to 2,858 more frames by the measured belt shift."],
     ["Rolling correction", "Two-keyframe blending + 24 more keyframes where objects roll: flagged intervals 14 → 7."],
-    ["Human review", "Every label checked and corrected by hand: 2,949 frames, 3,355 boxes."],
+    ["Human review", "Every label reviewed by eye and kept: 2,949 frames, 3,355 boxes."],
   ];
   steps.forEach(([h, t], i) => {
     const x = M + i * 3.09, y = 4.75, w = 2.85;
@@ -296,13 +296,13 @@ section("Dataset");
 section("Methodology");
 {
   const s = content("Approach: measure the belt, align the views, fuse",
-    "Amber boxes are fixed physics or rules, grey are data or the frozen network, teal is trained. Phase correlation gives the belt shift, used both to copy labels and to align views. Synthetic glare is painted on training views and on the target view of half the test samples.");
+    "Amber boxes are fixed physics or rules, grey are data or the frozen network, teal is trained. Phase correlation gives the belt shift, used both to copy labels and to align views. Synthetic glare is painted on training views and on test views: on the target view of half the test samples, and with 8 views also on any view with probability 0.3.");
   plate(s, M, 1.4, CW, 3.75);
   img(s, "docs/report/img/pipeline.png", M + 0.15, 1.47, CW - 0.3, 3.6, { alt: "Pipeline: raw frames, belt motion, labels, samples, frozen ResNet features, training, evaluation, attention analysis, impurity map" });
   const cards = [
     ["1  Belt motion", "Phase correlation between consecutive frames: shift along X only, 0–48 px per frame. Sum of shifts = offset between any two frames."],
-    ["2  Aligned samples", "3 views (t − k, t, t + k) or 8 views (t − 3k … t + 4k); k = smallest gap with ≥ 96 px of belt motion. Synthetic glare on random views."],
-    ["3  Fuse and score", "Frozen ResNet-18 features → 269k-parameter network → impurity score for each of the 880 squares."],
+    ["2  Aligned samples", "3 views (t − k, t, t + k) or 8 views (t − 3k … t + 4k); k = smallest gap with ≥ 96 px (3 views) or ≥ 64 px (8 views) of belt motion, at most 12. Synthetic glare on random views."],
+    ["3  Fuse and score", "Frozen ResNet-18 features → small network (≈ 270k parameters) → impurity score for each of the 880 squares."],
   ];
   cards.forEach(([h, t], i) => {
     const x = M + i * 4.13, w = 3.87;
@@ -315,12 +315,12 @@ section("Methodology");
 // 7 - method: network, alignment, attention
 {
   const s = content("Model: belt alignment + cross-frame attention",
-    "All six models share the same 269k-parameter network, loss and schedule; only the fusion differs. Alignment slides each view by the belt shift, with no parameters. Cross-frame attention lets each square weigh the views; a glared view should get a low weight. The trust figure uses illustrative numbers.");
+    "All six models share the same small network (about 270k parameters), loss and schedule; only the fusion differs. Alignment slides each view by the belt shift, with no parameters. Cross-frame attention lets each square weigh the views; a glared view should get a low weight. The trust figure uses illustrative numbers.");
   plate(s, M, 1.4, 7.45, 2.15);
   img(s, "docs/report/img/model.png", M + 0.1, 1.47, 7.25, 2.0, { alt: "Network: bottleneck, belt alignment, fixed fusion or cross-frame attention, spatial attention, head" });
   plate(s, M, 3.7, 7.45, 2.35);
   img(s, "docs/report/img/trust.png", M + 0.1, 3.77, 7.25, 2.2, { alt: "Cross-frame attention: match scores 4.0, 0.0 and 3.6 give weights 0.59, 0.01 and 0.40" });
-  label(s, "Top: network. Bottom: attention gives each view a trust weight; the glared view gets almost none (illustration).", M, 6.15, 7.45, 0.6, { size: 12, italic: true, color: HEX.slate });
+  label(s, "Top: network. Bottom: attention gives each view a trust weight; the glared view gets a low weight (illustration, example numbers).", M, 6.15, 7.45, 0.6, { size: 12, italic: true, color: HEX.slate });
   table(s, ["model", "how the views are combined"], [
     ["single", "target frame only (reference)"],
     ["avg", "aligned feature average"],
@@ -328,7 +328,7 @@ section("Methodology");
     ["glareskip", "average, skip washed-out views"],
     ["noalign", "attention, no belt alignment"],
     ["beltpulse", "attention with belt alignment"],
-    ["votes", "single on each view: OR / majority / mean"],
+    ["votes", "single per view: OR / 2-of-N / majority / mean"],
   ], 8.3, 1.4, 4.43, [1.2, 3.23], { size: 12, rowH: 0.31, left: [1] });
   card(s, 8.3, 4.05, 4.43, 2.7);
   label(s, "Training", 8.5, 4.15, 4.0, 0.35, { size: 15, bold: true });
@@ -343,8 +343,8 @@ section("Methodology");
 // 8 - results 1
 section("Results");
 {
-  const s = content("Result 1: every multi-view model beats the single frame",
-    "Test set: five videos never seen in training. Object IoU is the overlap of predicted and true object squares, pooled over all test samples. The 3-view values for feature average and attention are three-seed means. Votes catch up with 8 views because one glared view is outvoted seven to one.");
+  const s = content("Result 1: belt-aligned multi-view models beat one frame",
+    "Test set: five videos never seen in training. Object IoU is the overlap of predicted and true object squares, pooled over all test samples. The 3-view values for feature average and attention are three-seed means; the other bars are seed 0. Votes catch up with 8 views because the few glared views of a sample are outvoted by the clean ones. Without alignment, attention is only level with the single frame at 8 views.");
   const labels = ["single frame", "single + mean vote", "median", "glareskip", "noalign", "cross-frame attention", "feature average"];
   s.addChart(pres.charts.BAR, [
     { name: "3 views", labels, values: [0.583, 0.620, 0.621, 0.630, 0.615, 0.626, 0.620] },
@@ -357,20 +357,21 @@ section("Results");
   stat(s, 8.85, 1.4, 3.88, 1.6, "0.682", "best test IoU (8 views, feature average) vs 0.622 for one frame");
   stat(s, 8.85, 3.15, 3.88, 1.6, "0.81 → 0.88", "recall under glare: single frame → feature average (8 views)", C.accent1, C.background2, 30);
   bullets(s, [
-    "More views help every multi-view model; with 8 views, voting catches up (mean vote 0.671).",
-    "3-view bars for feature average and attention are 3-seed means (see Result 3).",
-  ], 8.85, 5.0, 3.88, 1.75, 14, { gap: 8 });
+    "More views help every trained model; with 8 views the mean vote (0.671) beats every fusion except averaging.",
+    "Without alignment (noalign) attention is only level with one frame at 8 views (0.626 vs 0.622).",
+    "3-view bars for feature average and attention: 3-seed means; others: seed 0.",
+  ], 8.85, 4.95, 3.88, 1.85, 12, { gap: 5 });
 }
 
 // 9 - results 2
 {
-  const s = content("Result 2: alignment matters, and real glare is handled",
-    "The only difference between noalign and beltpulse is the physics shift. jaspilito_4 is the only test video with real glare, strong blur and two rolling intervals. The 7 by 7 search window lets attention follow objects that drift off the belt path. The fixed whiteness rule of glareskip fails on real glare.");
-  img(s, "outputs/07_eval/full_T8w7/examples_03.jpg", M, 1.4, CW, 1.15, { alt: "Example under glare, 8 views" });
-  ["view t − 3k (glare)", "view t (glare)", "view t + 4k", "truth", "single frame", "cross-frame attention"].forEach((h, i) =>
+  const s = content("Result 2: alignment matters; robust on the real-glare video",
+    "The only difference between noalign and beltpulse is the physics shift. jaspilito_4 is the only test video with real glare, strong blur and two rolling intervals; about half its samples also carry synthetic glare. There, a mean vote on aligned views does as well as learned fusion, so the gain comes from aligning several views. The fixed whiteness rule of glareskip breaks down with 8 views, when several views are glared. The example strip shows a 3-view sample with synthetic glare.");
+  img(s, "outputs/07_eval/full/examples_02.jpg", M, 1.4, CW, 1.15, { alt: "3-view example with synthetic glare on the target view" });
+  ["view t − k", "view t (synthetic glare)", "view t + k", "truth", "single frame", "cross-frame attention"].forEach((h, i) =>
     label(s, h, M + i * 2.02, 2.62, 2.0, 0.3, { size: 12, bold: true, align: "center" }));
   stat(s, M, 3.15, 3.88, 1.55, "+0.04", "IoU from belt alignment (8 views: 0.666 vs 0.626 without it)");
-  stat(s, M, 4.9, 3.88, 1.85, "+0.12", "on canga3: 0.726 vs 0.607 IoU, and about 1,500 vs 3,800 false-alarm squares");
+  stat(s, M, 4.9, 3.88, 1.85, "+0.12", "on canga3 (8 views): 0.726 vs 0.607 IoU, and about 1,600 vs 3,800 false-alarm squares");
   table(s, ["jaspilito_4 (8 views)", "IoU"], [
     ["single frame", "0.705"],
     ["single + mean vote", "0.756"],
@@ -378,21 +379,21 @@ section("Results");
     ["cross-frame attention", "0.751"],
     ["median", "0.730"],
     ["glareskip (fixed rule)", "0.538"],
-  ], 4.75, 3.15, 3.6, [2.6, 1.0], { size: 13, rowH: 0.42, highlight: (i) => i === 3 });
+  ], 4.75, 3.15, 3.6, [2.6, 1.0], { size: 13, rowH: 0.42, highlight: (i) => i === 1 });
   card(s, 8.6, 3.15, 4.13, 3.6, HEX.paleTeal);
   label(s, "Real glare, blur and rolling", 8.8, 3.3, 3.8, 0.4, { size: 15, bold: true });
   bullets(s, [
-    "Aligned fusion reaches 0.73–0.75 IoU on the hardest video (single frame 0.705).",
-    "3 views: +0.11 (0.628 → 0.735, median).",
-    "The 7 × 7 window follows objects that roll off the belt path.",
-    "A hand-made 'skip white views' rule drops views that still show the object; learned fusion does not.",
+    "Aligned fusion: 0.73–0.75 IoU on the hardest video (single frame 0.705); the mean vote does as well (0.756).",
+    "3 views: trained fusion 0.70–0.74 vs 0.628.",
+    "Half the samples also carry synthetic glare; blur and rolling are not scored separately.",
+    "The 'skip white views' rule (glareskip) breaks down with 8 views: 0.538 (0.716 with 3 views).",
   ], 8.8, 3.8, 3.75, 2.9, 13, { gap: 6 });
 }
 
 // 10 - results 3
 {
-  const s = content("Result 3: attention ≈ averaging, 3× steadier",
-    "Same data and settings, three random seeds. Averaging swings by about 0.06 between seeds; attention stays within about 0.02. Attention weights: equal trust would be one third with 3 views and one eighth with 8 views. No glare label was ever given.");
+  const s = content("Result 3: attention ≈ averaging, with a smaller seed spread",
+    "Same data and settings, three random seeds. Averaging swings by about 0.06 between seeds; attention stays within about 0.02. With three seeds this is indicative, not proven. Attention weights are compared at the same square: at every glared object square, the glared view's weight vs the mean weight of the valid clean views there. Equal trust would be one third with 3 views and one eighth with 8 views. No glare label was ever given.");
   s.addChart(pres.charts.BAR, [
     { name: "feature average (sd 0.033)", labels: ["seed 0", "seed 1", "seed 2", "mean"], values: [0.658, 0.599, 0.604, 0.620] },
     { name: "cross-frame attention (sd 0.011)", labels: ["seed 0", "seed 1", "seed 2", "mean"], values: [0.635, 0.629, 0.614, 0.626] },
@@ -402,17 +403,17 @@ section("Results");
     showLegend: true, legendPos: "t", showTitle: true, title: "Test IoU by training seed (3 views)", ...AX,
   });
   s.addChart(pres.charts.BAR, [
-    { name: "glared view", labels: ["3 views, seed 0", "3 views, seed 1", "8 views"], values: [0.160, 0.126, 0.088] },
-    { name: "clean view", labels: ["3 views, seed 0", "3 views, seed 1", "8 views"], values: [0.340, 0.342, 0.128] },
+    { name: "glared view", labels: ["3 views, seed 0", "3 views, seed 1", "3 views, seed 2", "8 views"], values: [0.160, 0.126, 0.194, 0.087] },
+    { name: "clean view (same square)", labels: ["3 views, seed 0", "3 views, seed 1", "3 views, seed 2", "8 views"], values: [0.490, 0.510, 0.467, 0.158] },
   ], {
     x: 6.75, y: 1.4, w: 5.98, h: 4.0, barDir: "col", barGrouping: "clustered", chartColors: [HEX.rust, TEAL], showValue: true, dataLabelPosition: "outEnd",
-    dataLabelFormatCode: "0.000", valAxisMinVal: 0, valAxisMaxVal: 0.4, valAxisMajorUnit: 0.1, valAxisLabelFormatCode: "0.0", showLegend: true, legendPos: "t",
-    showTitle: true, title: "Average attention weight per view (object squares)", barGapWidthPct: 70, ...AX,
+    dataLabelFormatCode: "0.000", valAxisMinVal: 0, valAxisMaxVal: 0.6, valAxisMajorUnit: 0.1, valAxisLabelFormatCode: "0.0", showLegend: true, legendPos: "t",
+    showTitle: true, title: "Attention weight at glared object squares", barGapWidthPct: 70, ...AX,
   });
   bullets(s, [
     ["Same accuracy:", "0.626 vs 0.620 mean IoU over 3 seeds; the gap is far inside the seed-to-seed spread."],
-    ["3× more stable:", "sd 0.011 vs 0.033, and fewer false alarms on most test videos."],
-    ["Learned to distrust glare without a glare label:", "a glared view gets about half the weight of a clean one. Speed: ≈ 7 ms per frame (140–158 fps)."],
+    ["3× smaller seed spread:", "sd 0.011 vs 0.033 (3 seeds: indicative). False alarms are not lower in general (8 views: more than averaging)."],
+    ["Learned to distrust glare without a glare label:", "at the same square a glared view gets about a third of a clean view's weight with 3 views, half with 8."],
   ], M, 5.6, CW, 1.2, 14, { gap: 5 });
 }
 
@@ -424,25 +425,25 @@ section("Discussion and learning");
   card(s, M, 1.4, 4.6, 5.35);
   label(s, "Interpretation", M + 0.25, 1.55, 4.1, 0.35, { size: 16, bold: true });
   bullets(s, [
-    "Physics alignment is free and decides whether fusion helps (beltpulse) or hurts (noalign).",
-    "Once aligned, a plain average is a very strong rule.",
-    "Attention earns its place by stability, fewer false alarms and a readable trust weight.",
-  ], M + 0.25, 1.95, 4.1, 2.2, 13, { gap: 6 });
+    "Physics alignment is free and decides whether fusion clearly helps (beltpulse, +0.044) or barely helps (noalign, +0.004).",
+    "Once aligned, a plain average is a very strong rule; with 8 views a mean vote comes close.",
+    "Attention earns its place by a smaller seed spread and a readable trust weight, not by fewer false alarms.",
+  ], M + 0.25, 1.95, 4.1, 2.2, 12, { gap: 4 });
   label(s, "Limitations", M + 0.25, 3.75, 4.1, 0.35, { size: 16, bold: true, color: HEX.rust });
   bullets(s, [
-    "LLM boxes ±30–50 px (human-corrected)",
-    "8-view run is one seed",
+    "LLM boxes ±30–50 px (visual estimate, reviewed by eye)",
+    "8-view run is one seed; no confidence intervals",
     "Most glare is synthetic (jaspilito_4 is real)",
-    "Validation IoU ≈ 0.75 vs test ≈ 0.65",
-    "Future views add ≈ 4k frames of latency",
+    "Validation IoU 0.71–0.77 vs test ≈ 0.65",
+    "Future views add k (3 views) or 4k (8 views) frames of latency",
   ], M + 0.25, 4.15, 4.1, 2.4, 13, { gap: 4 });
   const learn = [
     ["Domain physics is a strong prior", "A parameter-free shift did what flow networks learn."],
     ["Run simple baselines fairly", "Same network and budget for all six models made averaging vs attention a fair test."],
     ["One seed can mislead", "At seed 0 averaging led by 0.023; over 3 seeds they tie."],
-    ["Labels can be built", "LLM + physics + human review gave 3,355 boxes; physics alone fails where objects roll."],
-    ["Split by video, keep a hard case", "Exposed the glareskip failure and the validation–test gap."],
-    ["Combine features, not decisions", "Feature fusion beat every vote with 3 views; votes catch up with 8."],
+    ["Labels can be built", "LLM + physics + review by eye gave 3,355 boxes; physics alone fails where objects roll."],
+    ["Split by video, keep a hard case", "Exposed the glareskip breakdown and the validation–test gap."],
+    ["Combine features, not decisions", "Aligned averaging and attention beat every vote with 3 views; a mean vote comes close with 8."],
   ];
   label(s, "What I learned", 5.45, 1.4, 7.28, 0.35, { size: 16, bold: true });
   learn.forEach(([h, t], i) => {
@@ -460,12 +461,12 @@ section("Future work");
 {
   const s = pres.addSlide({ masterName: "CLOSING_DARK", sectionTitle: sectionName });
   s.addText("Conclusion and future work", { placeholder: "title" });
-  s.addNotes("Conclusion: the belt's own motion lets us align frames so glare, blur and rolling no longer hide objects; every multi-view model beats the single frame. Future work: a causal past-frames-only version, a rolling score, more seeds, stronger backbones, a spatial-transformer ablation, threshold tuning and real plant video. All materials are linked from the repository.");
+  s.addNotes("Conclusion: the belt's own motion lets us align frames so glare, blur and rolling no longer hide objects; every belt-aligned multi-view model beats the single frame. Future work: a causal past-frames-only version, a rolling score, more seeds, stronger backbones, a spatial-transformer ablation, threshold tuning and real plant video. All materials are linked from the repository.");
   const items = [
-    ["0.682 vs 0.622", "Multi-view beats one frame", "Every trained multi-view model wins; recall under glare 0.88 vs 0.81."],
+    ["0.682 vs 0.622", "Multi-view beats one frame", "Every belt-aligned multi-view model wins; recall under glare 0.88 vs 0.81."],
     ["+0.04 / +0.12", "Belt alignment works", "Overall (8 views) / on canga3, at no training cost."],
     ["≈ and 3×", "Attention: same accuracy, steadier", "0.626 vs 0.620, seed spread 0.011 vs 0.033, readable trust weights."],
-    ["≈ 7 ms", "Real-time", "per frame on a laptop RTX 3050 (140–158 fps)."],
+    ["≈ 100 fps", "Near real-time", "3 views, laptop RTX 3050 (8 views: 55–68 fps): every 2nd frame at 120 fps."],
   ];
   items.forEach(([big, head, text], i) => {
     const x = M + i * 3.09, y = 1.4, w = 2.85, ch = 2.35;
@@ -479,8 +480,8 @@ section("Future work");
     ["Live use:", "causal version using past frames only (no latency)."],
     ["Rolling:", "separate score for rolling intervals; more 8-view seeds."],
     ["Stronger features:", "DINOv2 instead of frozen ResNet-18."],
-    ["Ablation:", "train without the spatial transformer (59 % of parameters)."],
-    ["Deployment:", "tune the threshold for a target recall; test on real plant video."],
+    ["Ablation:", "train without the spatial transformer (59 % of parameters with its position embeddings)."],
+    ["Deployment:", "faster model for full 120 fps; threshold for a target recall; real plant video."],
   ], M, 4.45, 7.0, 2.35, 14, { gap: 5, color: "C9D2D8", leadColor: "FFFFFF" });
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 7.95, y: 4.0, w: 4.78, h: 2.8, rectRadius: 0.1, fill: { color: "2F3943" }, line: { type: "none" } });
   s.addText("All materials (view access)", { x: 8.2, y: 4.12, w: 4.3, h: 0.4, fontSize: 16, bold: true, color: "FFFFFF", margin: 0, isTextBox: true });

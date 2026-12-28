@@ -21,7 +21,7 @@ If 1–2 hold and 3 does not, the central idea is confirmed and the transformer 
 - *Dataset adequate as-is.* It has no impurity location labels (frame-level yes/no only). Labels were built: LLM keyframes + belt-physics propagation (step 03).
 - *Constant belt speed, attention "wiggles" for slips.* Speed varies per video and the belt even stops, so motion is measured per frame (step 02). The 3×3 attention window is the "wiggle".
 - *CNN scans the first frame and triggers further processing only when it finds something unusual.* Not implemented: the CNN runs on every frame (~4 ms).
-- *Low-compute edge hardware.* Measured ~7 ms/frame on a laptop RTX 3050 (step 09). Not measured on an actual edge device.
+- *Low-compute edge hardware.* Measured ≈ 10 ms/frame (3 views) and 15–18 ms (8 views) on a laptop RTX 3050 (step 09, `outputs/09_speed/speed.txt`). Not measured on an actual edge device.
 
 **PDF v2**
 - "Completely mitigate", "pixel-perfect", "glare-free", "near-zero error": overclaims. Output is a 40×22 grid (32-px squares) learned from box labels.

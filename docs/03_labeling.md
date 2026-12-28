@@ -15,7 +15,7 @@ is slow. Instead we label a few **keyframes** and let the belt motion copy those
    Classes: `wood, plastic, canga, jaspilito, tool`. (The model will start with a single class "impurity".)
 4. **Propagate (`03c`)** — each frame of a pass takes the boxes of its nearest keyframe (in belt travel),
    shifted by the summed dx. Boxes that leave the image are dropped; frames > 500 px of travel from any keyframe are left unlabeled.
-   Result: **67 keyframes → 2,949 labeled frames, 3,323 boxes** in `data/labels/boxes.json`.
+   Result: **67 keyframes → 2,949 labeled frames, 3,355 boxes** in `data/labels/boxes.json`.
 
 ## Dry run: labels written by an LLM
 For the first end-to-end run, Claude read the grid sheets (`src/03b_llm_label_sheets.py`, `outputs/03_labeling/sheets/`)

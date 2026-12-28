@@ -51,6 +51,6 @@ training examples (step 04)           every 2nd labeled frame (+ its 2 neighbour
 | tools / wooden block | 3 | 2,814 | 16 | 2 | 610 | 315 |
 
 ## In one sentence
-19 videos with 26,460 frames → the authors marked 2,990 as containing an object → the LLM drew 105 boxes on 91 of them (67 regular keyframes + 24 extra keyframes where objects roll) → belt physics spread these to 2,858 more frames (2,949 labeled frames, 3,355 boxes) → step 04 built 3,694 training examples (2,699 train / 470 val / 525 test).
+19 videos with 26,460 frames → the authors marked 2,990 as containing an object → the LLM drew 105 boxes on 91 of them (67 regular keyframes + 24 extra keyframes where objects roll) → belt physics spread these to 2,858 more frames (2,949 labeled frames, 3,355 boxes) → step 04 built 3,694 training examples (2,716 train / 470 val / 508 test).
 
 Why labeled total (2,949) < marked by authors (2,990): frames further than 500 px of belt travel from any keyframe are left unlabeled (propagation would be too inaccurate).

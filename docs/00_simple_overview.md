@@ -50,7 +50,7 @@ For this first trial run, Claude did the drawing by looking at the pictures. The
 If the rock is at some position in photo 2656, and the belt moves 19 px left per frame,
 then in photo 2657 the rock is 19 px further left. So we copy the rectangle and slide it.
 
-> **67 hand-made labels → 2,949 labeled photos with 3,323 rectangles.**
+> **67 hand-made labels → 2,949 labeled photos with 3,355 rectangles.**
 
 This works only for objects that ride along with the belt. If someone is still placing an object by hand, or it rolls, the box will be off.
 
@@ -146,8 +146,8 @@ The LLM labelled our keyframes well, so why build a model at all?
 
 | | LLM | BeltPulse (measured on the RTX 3050 laptop, `src/09_speed.py`) |
 |---|---|---|
-| time per photo | several seconds | **≈ 7 ms** (ResNet 4.2 + transformer 3.0) |
-| keeps up with 120 fps camera | no (~1,000× too slow) | **yes**, 140–158 fps |
+| time per photo | several seconds | **≈ 10 ms** (3 views: ResNet ≈ 4 + transformer ≈ 6); 15–18 ms with 8 views |
+| keeps up with 120 fps camera | no (~1,000× too slow) | **every 2nd frame**: ≈ 100 fps (3 views), 55–68 fps (8 views); see `outputs/09_speed/speed.txt` |
 | cost | paid per image (~10 million images/day per camera) | free after training |
 | internet / cloud | needed | not needed, runs on a small local GPU |
 
