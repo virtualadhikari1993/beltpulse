@@ -6,7 +6,7 @@ CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 html = open(os.path.join(ROOT, "docs", "pipeline_architecture.html"), encoding="utf-8").read()
 style = re.search(r"<style>.*?</style>", html, re.S).group(0)
 fonts = re.search(r'<link rel="stylesheet"[^>]*>', html).group(0)
-names = ["pipeline", "sample", "model", "alignment", "trust", "baselines", "per_object"]
+names = ["pipeline", "sample", "model", "alignment", "trust", "baselines"]
 svgs = re.findall(r"<svg viewBox=.*?</svg>", html, re.S)
 W = 1120
 for name, svg in zip(names, svgs):

@@ -42,8 +42,8 @@ pres.defineSlideMaster({
   title: "TITLE_DARK",
   background: { color: C.text2 },
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: M, y: 1.7, w: 7.4, h: 2.2, fontSize: 44, bold: true, color: C.background1, valign: "bottom", fontFace: "Cambria", align: "left" }, text: "" } },
-    { placeholder: { options: { name: "body", type: "body", x: M, y: 4.05, w: 7.0, h: 1.6, fontSize: 18, color: "C9D2D8", valign: "top", align: "left" }, text: "" } },
+    { placeholder: { options: { name: "title", type: "title", x: M, y: 1.0, w: 7.4, h: 1.3, fontSize: 44, bold: true, color: C.background1, valign: "bottom", fontFace: "Cambria", align: "left" }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: M, y: 2.5, w: 7.2, h: 4.2, fontSize: 18, color: "C9D2D8", valign: "top", align: "left" }, text: "" } },
   ],
 });
 pres.defineSlideMaster({
@@ -162,11 +162,18 @@ function table(s, header, rows, x, y, w, colW, o = {}) {
 section("Introduction");
 {
   const s = pres.addSlide({ masterName: "TITLE_DARK", sectionTitle: sectionName });
-  s.addText("BeltPulse-Net", { placeholder: "title" });
+  s.addText("BeltPulse-Net v1", { placeholder: "title" });
   s.addText([
-    { text: "Finding foreign objects under glare and rolling on an iron-ore conveyor belt, using the belt's own motion", options: { breakLine: true } },
+    { text: "Context-Aware Industrial Impurity Segmentation on Conveyor Streams Using Kinematics-Informed Hybrid CNN-Transformers", options: { breakLine: true, fontSize: 20, color: "FFFFFF" } },
     { text: " ", options: { breakLine: true, fontSize: 10 } },
-    { text: "Final project report · IITH MTech · November 2026", options: { fontSize: 14, color: "9BA7B1" } },
+    { text: "Finding foreign objects under glare and rolling on an iron-ore conveyor belt, using the belt's own motion", options: { breakLine: true, fontSize: 15 } },
+    { text: " ", options: { breakLine: true, fontSize: 18 } },
+    { text: "Rampukar Adhikari", options: { breakLine: true, fontSize: 20, bold: true, color: "FFFFFF" } },
+    { text: "AI26MTECH12002", options: { breakLine: true, fontSize: 16, color: "5CC8BD" } },
+    { text: " ", options: { breakLine: true, fontSize: 10 } },
+    { text: "github.com/virtualadhikari1993/beltpulse", options: { breakLine: true, fontSize: 14, color: "5CC8BD", hyperlink: { url: "https://github.com/virtualadhikari1993/beltpulse", tooltip: "Project code and report on GitHub" } } },
+    { text: " ", options: { breakLine: true, fontSize: 8 } },
+    { text: "Industrial Automated Sorting · Final project report · IITH MTech · November 2026", options: { fontSize: 13, color: "9BA7B1" } },
   ], { placeholder: "body" });
   const r = img(s, "outputs/04_samples/glare_examples.jpg", 8.25, 1.2, 4.5, 5.1, { alt: "Six conveyor frames with strong glare spots and foreign objects among the ore" });
   label(s, "Dataset frames with simulated glare spots, as used in training and testing; foreign rocks and sticks among the ore", r.x, r.y + r.h + 0.12, r.w, 0.5, { size: 11, color: "9BA7B1", italic: true });
@@ -188,17 +195,48 @@ section("Introduction");
   stat(s, 7.9, 4.95, 4.8, 1.55, "3×", "more stable across seeds: cross-frame attention sd 0.011 vs 0.033 for averaging", C.accent2, HEX.paleRust);
 }
 
+// 2b - proposal -> implementation
+{
+  const s = content("From proposal to implementation: the four stages",
+    "The proposal promised a four-stage decoupled pipeline: a lightweight CNN texture scanner, a compact 'math summary', a physics translation, and low-compute cross-frame transformer attention. Each stage maps to one part of the implementation.");
+  card(s, M, 1.4, 12.13, 0.95, HEX.paleTeal);
+  s.addText([
+    { text: "Proposal objective: ", options: { bold: true, color: HEX.ink } },
+    { text: "a four-stage decoupled pipeline that combines local convolutional texture extraction with low-compute cross-frame transformer attention to identify material impurities on the conveyor belt. ", options: { color: HEX.ink, italic: true } },
+    { text: "Delivered.", options: { bold: true, color: HEX.teal } },
+  ], { x: M + 0.25, y: 1.45, w: 11.65, h: 0.85, fontSize: 14, valign: "middle", margin: 0, isTextBox: true });
+  const stages = [
+    ["CNN texture scanner", "\"lightweight CNN scans surface textures\"", "Frozen ResNet-18 (to layer3)", "256 numbers per 32-px square; features computed once and cached"],
+    ["Compact summary", "\"compresses visual information into a tiny math summary\"", "1×1 bottleneck, 256 → 96", "the transformer only ever sees these 96-number summaries"],
+    ["Physics translation", "\"physics translation matrix predicts where the object moves\"", "Kinematic alignment", "each view slid by the measured belt shift (phase correlation), no learning"],
+    ["Cross-frame attention", "\"cross-attention links the object across frames to see through glare\"", "Two attention blocks", "Block 1: cross-frame over the views (beltpulse), or local after a fixed average (avg). Block 2: spatial, whole frame; same in all models"],
+  ];
+  stages.forEach(([h, quote, impl, detail], i) => {
+    const x = M + i * 3.07, y = 2.6, w = 2.85;
+    card(s, x, y, w, 4.15);
+    num(s, i + 1, x + 0.2, y + 0.2, 0.5, i === 2 ? C.accent3 : C.accent1);
+    label(s, h, x + 0.85, y + 0.2, w - 1.0, 0.5, { size: 15, bold: true, color: HEX.ink, valign: "middle" });
+    label(s, "PROPOSAL", x + 0.2, y + 0.9, w - 0.4, 0.25, { size: 10, bold: true, color: HEX.slate });
+    label(s, quote, x + 0.2, y + 1.15, w - 0.4, 0.9, { size: 12, italic: true, color: HEX.ink });
+    label(s, "IMPLEMENTED AS", x + 0.2, y + 2.1, w - 0.4, 0.25, { size: 10, bold: true, color: HEX.teal });
+    label(s, impl, x + 0.2, y + 2.35, w - 0.4, 0.5, { size: 14, bold: true, color: HEX.ink });
+    label(s, detail, x + 0.2, y + 2.9, w - 0.4, 1.15, { size: 12, color: HEX.ink });
+    if (i < 3) s.addText("→", { x: x + w - 0.02, y: y + 0.18, w: 0.26, h: 0.5, fontSize: 18, bold: true, color: HEX.slate, align: "center", valign: "middle", margin: 0, isTextBox: true });
+  });
+}
+
 // 3 - problem
 {
   const s = content("The problem: glare hides foreign objects on a moving belt",
     "Foreign objects damage crushers and contaminate product. A camera sees the belt from above, but a strong light reflection washes out parts of the frame, and objects can roll.");
   bullets(s, [
+    ["Why it matters:", "frame-by-frame sorting systems misclassify items under glare or unusual orientation, causing contaminated batches and manual re-sorting."],
     ["What we look for:", "wood, plastic, tools and wrong ore types (canga, jaspilito) among iron ore."],
     ["Why one frame is not enough:", "a glare spot or motion blur can wipe out the object in that frame."],
-    ["What we can use:", "the belt moves steadily along X, so the same object appears in many frames at a predictable position."],
+    ["What we can use:", "the belt moves along X, so the same object appears in many frames at a predictable position."],
     ["Complication:", "rocks roll and sticks rotate, so they don't move exactly with the belt."],
-    ["Output wanted:", "for each frame, which squares of the image contain an impurity (a 22 × 40 grid)."],
-  ], M, 1.45, 5.6, 5.2, 16, { gap: 12 });
+    ["Output:", "square-level (coarse) segmentation: for each frame, which ~32-px squares contain an impurity (a 22 × 40 grid)."],
+  ], M, 1.45, 5.6, 5.3, 15, { gap: 10 });
   plate(s, 6.55, 1.45, 6.2, 3.55);
   img(s, "outputs/04_samples/glare_examples.jpg", 6.7, 1.6, 5.9, 2.3, { alt: "Glare examples" });
   label(s, "Glare is simulated by painting bright blobs on random views (as here); the test video jaspilito_4 also has real glare. Objects ride with the belt, so another view of the same object is often clean.", 6.75, 4.0, 5.8, 0.85, { size: 12, italic: true });
@@ -208,7 +246,7 @@ section("Introduction");
 {
   const s = content("Data: 19 belt videos, but no object locations",
     "Mendeley iron-ore conveyor dataset. The authors only flag which frames contain an object, not where it is, so location labels had to be created (next section).");
-  stat(s, M, 1.45, 2.85, 1.45, "19", "videos, 1280 × 720, top camera");
+  stat(s, M, 1.45, 2.85, 1.45, "19", "videos, 120 fps, 1280 × 720");
   stat(s, M + 3.05, 1.45, 2.85, 1.45, "26,460", "frames in total");
   stat(s, M + 6.1, 1.45, 2.85, 1.45, "2,990", "frames flagged 'has object' by the authors");
   stat(s, M + 9.15, 1.45, 2.98, 1.45, "0", "object locations provided", C.accent2, HEX.paleRust);
@@ -217,7 +255,7 @@ section("Introduction");
     ["validation", "canga, jaspilito_2, iron_ore_3", "470", "458"],
     ["test (never seen)", "7_wood_3, canga3, jaspilito_4 (real glare + rolling), things_3, iron_ore_4 (ore only)", "508", "490"],
   ], M, 3.2, 12.13, [1.7, 6.83, 1.8, 1.8], { size: 13, rowH: 0.42, left: [1] });
-  label(s, "Split by video, so test videos are completely unseen. The test set holds 263 samples with glare on the target frame (3 views).", M, 5.2, 12.1, 0.4, { size: 13 });
+  label(s, "Lab belt 35 cm × 1.10 m, up to ~3 m/s; NVIDIA Jetson TX2 OV5693 overhead camera; foreign objects added by hand. Split by video, so test videos are completely unseen.", M, 5.2, 12.1, 0.4, { size: 13 });
   img(s, "outputs/01_explore/anomaly_samples.jpg", M, 5.6, 12.13, 1.25, { alt: "Strip of frames with foreign objects" });
 }
 
@@ -300,20 +338,20 @@ divider("How BeltPulse-Net works", "Belt motion → labels → aligned samples �
 
 // 10 - model
 {
-  const s = content("Step 4: the per-frame model (269k trainable parameters)",
-    "Only the small head network is trained; ResNet is frozen. Parameter counts are for the 3-view model.");
+  const s = content("Step 4: hybrid CNN-transformer, 269k parameters",
+    "ResNet-18 is frozen; everything after it is trained (269k parameters, 3-view model). There are two attention steps: cross-frame attention across views, then a spatial transformer across the frame.");
   plate(s, M, 1.4, 12.13, 2.75);
-  img(s, "reports/final_report/figs/model.png", M + 0.15, 1.5, 11.83, 2.55, { alt: "Model diagram" });
-  s.addChart(pres.charts.BAR, [{ name: "parameters", labels: ["position embeddings", "belt context (spatial transformer)", "frame attention (q/k/v/o)", "feed-forward + norms", "bottleneck 256→96", "head"], values: [84480, 74784, 38400, 37536, 34176, 97] }], {
+  img(s, "reports/final_report/figs/model.png", M + 0.15, 1.5, 11.83, 2.55, { alt: "Bottleneck and belt alignment, then fixed fusion plus local attention (avg, median, glareskip, single) or cross-frame attention over all views (beltpulse, noalign); both continue into spatial attention and the head" });
+  s.addChart(pres.charts.BAR, [{ name: "parameters", labels: ["position embeddings (block 2)", "block 2: spatial attention", "block 1: attention (q/k/v/o)", "block 1: feed-forward + norms", "bottleneck 256→96", "head"], values: [84480, 74784, 38400, 37536, 34176, 97] }], {
     x: M, y: 4.3, w: 7.2, h: 2.55, barDir: "bar", catAxisOrientation: "maxMin", chartColors: [HEX.teal], showValue: true, dataLabelPosition: "outEnd",
     dataLabelFormatCode: "#,##0", valAxisHidden: true, showLegend: false, showTitle: true, title: "Trainable parameters by block", barGapWidthPct: 35, ...AX, valGridLine: { style: "none" },
   });
   bullets(s, [
-    ["Frozen backbone:", "ResNet-18 features are computed once and cached."],
-    ["Bottleneck:", "squeezes 256 → 96 numbers per square."],
-    ["Fusion slot:", "the only part that changes between the six models (next slides)."],
+    ["Backbone + bottleneck:", "frozen ResNet-18 features (cached), squeezed 256 → 96 per square."],
+    ["Block 1:", "beltpulse / noalign: cross-frame attention weighs the aligned views. avg / median / glareskip: views combined first by a fixed rule, so it only attends to neighbours."],
+    ["Block 2, spatial:", "every square attends to all 880 squares (shape, context). Identical in all six models; its own effect is untested."],
     ["Output:", "one impurity score per square, 22 × 40."],
-  ], 8.1, 4.4, 4.65, 2.5, 14, { gap: 8 });
+  ], 8.1, 4.35, 4.65, 2.55, 12, { gap: 5 });
 }
 
 // 11 - alignment
@@ -364,7 +402,7 @@ divider("How BeltPulse-Net works", "Belt motion → labels → aligned samples �
     ["votes", "single-frame answers aligned, then voted"],
   ], M, 4.35, 6.2, [1.4, 4.8], { size: 12, rowH: 0.3, left: [1] });
   bullets(s, [
-    ["Same everything else:", "backbone, bottleneck, belt-context transformer, head, loss and schedule. Only the fusion step differs, so differences in results come from fusion."],
+    ["Same everything else:", "backbone, bottleneck, spatial transformer, head, loss and schedule. Only the fusion step differs, so differences in results come from fusion."],
     ["Votes:", "OR, 2-of-N, majority and mean of the aligned single-frame answers; no extra training."],
     ["BeltPulse-Net is the whole system:", "belt motion, physics labels, aligned multi-view samples and the fusion models. Cross-frame attention is one of its fusion options."],
   ], 7.1, 4.4, 5.63, 2.5, 13, { gap: 8 });
@@ -569,17 +607,56 @@ function legendNote(s) {
   ], M, 5.2, 12.13, 1.6, 14, { gap: 8 });
 }
 
+// 23b - the proposal's three challenges
+{
+  const s = content("The proposal's three challenges, and how they were met",
+    "Speed was measured with src/09_speed.py on the 3-view model: ResNet 4.2 ms + transformer 3.0 ms per frame. A 120 fps camera allows 8.3 ms per frame. Measured on a laptop RTX 3050, not on an edge device.");
+  const cols = [
+    ["1", "High speed, almost no room for delay", "≈ 7 ms", "per frame (ResNet 4.2 + model 3.0 ms): 140–158 fps, inside the 8.3 ms budget of a 120 fps camera",
+      "Measured on a laptop RTX 3050 (4 GB). Not yet tested on an edge device such as a Jetson."],
+    ["2", "Belt slips, vibrates and stutters", "+0.04", "IoU from belt alignment at 8 views (+0.12 on canga3)",
+      "Belt shift is measured every frame, not assumed constant (speed varies from 0 to 48 px per frame). The 3×3 / 7×7 attention window absorbs the remaining wobble."],
+    ["3", "Extreme glare and buried objects", "0.81 → 0.88", "recall under glare, single frame → multi-view (8 views); +0.11 IoU on real glare",
+      "Glare: met through multi-view fusion and fake-glare training. Partly buried objects: not evaluated separately."],
+  ];
+  cols.forEach(([n, ch, big, cap, note], i) => {
+    const x = M + i * 4.13, y = 1.45, w = 3.87;
+    card(s, x, y, w, 4.45);
+    num(s, n, x + 0.25, y + 0.25, 0.5);
+    label(s, "CHALLENGE", x + 0.9, y + 0.22, w - 1.1, 0.25, { size: 10, bold: true, color: HEX.slate });
+    label(s, ch, x + 0.9, y + 0.45, w - 1.1, 0.7, { size: 15, bold: true, color: HEX.ink });
+    s.addText(big, { x: x + 0.25, y: y + 1.35, w: w - 0.5, h: 0.8, fontSize: 36, bold: true, color: C.accent1, fontFace: "Cambria", valign: "middle", margin: 0, isTextBox: true });
+    label(s, cap, x + 0.25, y + 2.2, w - 0.5, 1.0, { size: 13, color: HEX.ink });
+    label(s, note, x + 0.25, y + 3.3, w - 0.5, 1.1, { size: 13, color: HEX.slate });
+  });
+  label(s, "Speed measured with src/09_speed.py on the 3-view model. Alignment and glare numbers are test-set results from the Results section.", M, 6.15, 12.13, 0.4, { size: 12, italic: true });
+}
+
 // ---------------------------------------------------------------- conclusions
 section("Conclusions");
+{
+  const s = content("Where the work departs from the proposal, and why",
+    "These changes came from what the data and the measurements showed. None of them changes the core idea: line up views with belt physics, then fuse them.");
+  table(s, ["proposal said", "what was done", "why"], [
+    ["CNN scans only the first frame and triggers further work on unusual texture", "CNN runs on every frame", "Simpler, and already fast enough (≈ 7 ms per frame in total)"],
+    ["Hard-coded physics matrix, constant belt speed", "Belt shift measured every frame (phase correlation)", "Speed varies by video and the belt even stops (0–48 px per frame)"],
+    ["Dataset adequate as-is", "Location labels built: LLM keyframes + belt physics + human review", "The authors only flag which frames contain an object, not where"],
+    ["Train with fake glare, dropped frames and hidden objects", "Fake glare only", "Frame dropout and occlusion simulation are left for future work"],
+    ["Low-compute edge hardware", "Laptop RTX 3050 (4 GB)", "No edge device was available; speed fits a 120 fps camera on the laptop"],
+    ["Correct the misclassified item (material type)", "Impurity vs ore, per square", "Material type per object is left for future work"],
+  ], M, 1.45, 12.13, [4.2, 3.9, 4.03], { size: 13, rowH: 0.62, left: [1, 2] });
+  label(s, "Kept from the proposal: CNN texture features → compact summary → physics alignment → cross-frame attention, trained with fake glare to see through blinded frames.",
+    M, 6.05, 12.13, 0.6, { size: 13, italic: true, color: HEX.ink });
+}
 {
   const s = content("Limitations and honest caveats",
     "These are the points to keep in mind when quoting the numbers.");
   const items = [
     ["Labels", "LLM boxes are about ±30–50 px; human review corrected them, but square-level IoU is still limited by box precision."],
     ["Seeds", "3 seeds for avg and attention at 3 views; the 8-view run is one seed, so gaps under ~0.03 are not significant."],
-    ["Counting", "Counting objects by connected blobs is weak (1.63 regions per object, exact count 55%); a per-object tracker is the remedy."],
+    ["Counting", "Counting objects by connected blobs is weak (1.63 regions per object, exact count 55%), so the output is a per-square impurity map, not an object count."],
     ["Validation vs test", "Validation IoU (~0.75) is above test (~0.65): test videos are harder; validation has only 3 videos."],
-    ["Rolling", "Rolling is covered by the test video and the wide window, but there is no separate rolling-only score yet."],
+    ["Rolling and buried objects", "Rolling is covered by the test video and the wide window, but there is no separate rolling-only or partly-buried score yet."],
     ["Simulated glare", "Most glare is painted on; jaspilito_4 is the only real-glare test video (multi-view still +0.05 to +0.11 IoU there)."],
   ];
   items.forEach(([h, t], i) => {
@@ -616,11 +693,11 @@ section("Conclusions");
   const s = content("Next steps",
     "Ordered by how directly they strengthen the report's claims.");
   const items = [
-    ["Per-object decisions", "Track boxes across frames with belt physics and decide once per object: fixes counting and gives one alarm per impurity (step 10)."],
+    ["Live use", "Estimate the belt shift from past frames only. The future views add about 4k frames of latency; a past-only model avoids it but needs retraining."],
     ["Rolling score (E15)", "Score the flagged rolling intervals separately, to quantify the benefit of the wide window."],
     ["More 8-view seeds", "Two more seeds for averaging and attention at 8 views, to confirm the stability result there."],
     ["Stronger backbone (E14)", "Swap frozen ResNet-18 for DINOv2 features; the fusion models stay the same."],
-    ["Lighter model (E16)", "Test whether the belt-context transformer is needed; it holds a third of the parameters."],
+    ["Spatial-transformer test (E16)", "Train without the spatial transformer to measure what it adds; with its position embeddings it holds 59% of the parameters."],
     ["Operating point", "Tune the decision threshold per use case: high recall (OR-like) vs few false alarms."],
   ];
   items.forEach(([h, t], i) => {

@@ -129,6 +129,7 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
     <div class="stat"><b>2,990</b><span>frames flagged "has object" by the authors</span></div>
     <div class="stat alt"><b>0</b><span>object locations provided, so labels had to be built</span></div>
   </div>
+  <p>The dataset does include a small YOLO set with hand-drawn boxes (<a href="https://doi.org/10.1016/j.dib.2025.111537">de Sousa et al., 2025</a>), but those boxes mark the belt region (one class, <code>conveyor</code>), used for cropping. They do not mark the foreign objects.</p>
   <div class="tbl"><table>
     <tr><th>split</th><th>videos</th><th class="n">3-view samples</th><th class="n">8-view samples</th></tr>
     <tr><td>train</td><td>11 videos (iron_ore 1/2/5/6, 7_wood 1/2, canga2, jaspilito 1/3, things 1/2)</td><td class="n">2,716</td><td class="n">2,644</td></tr>
@@ -140,7 +141,7 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
 
 <section id="method">
   <h2>3. Method</h2>
-  <figure><img src="report/img/pipeline.png" alt="Pipeline: raw frames, belt motion, labels, samples, frozen ResNet features, training of six models, evaluation, attention analysis, per-object tracker" loading="lazy">
+  <figure><img src="report/img/pipeline.png" alt="Pipeline: raw frames, belt motion, labels, samples, frozen ResNet features, training of six models, evaluation, attention analysis, impurity map per frame" loading="lazy">
     <figcaption>Teal = trained · amber = fixed physics or rule (no learning) · grey = data or frozen pretrained network.</figcaption></figure>
 
   <h3>3.1 Belt motion</h3>
@@ -171,13 +172,18 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
   </table></div>
 
   <h3>3.4 The per-frame model (269k trainable parameters)</h3>
-  <figure><img src="report/img/model.png" alt="ResNet features, bottleneck, kinematic alignment, frame attention, belt context, head" loading="lazy"></figure>
+  <figure><img src="report/img/model.png" alt="Bottleneck and belt alignment, then two paths: fixed fusion into one map followed by local attention (avg, median, glareskip, single), or all views kept for cross-frame attention (beltpulse, noalign); both continue into spatial attention over all 880 squares and the head" loading="lazy"></figure>
+  <p>Every model has the same two attention blocks; only what block 1 sees differs.</p>
+  <ul>
+    <li><strong>Block 1</strong> (4 heads × 24, then a feed-forward network). In <code>beltpulse</code> and <code>noalign</code> it is <strong>cross-frame attention</strong>: each square of view t looks at the same 3 × 3 / 7 × 7 window in every view and weighs the views. In <code>avg</code>, <code>median</code> and <code>glareskip</code> the views are first combined by a fixed rule into one map (in <code>single</code> there is only view t), so block 1 is <strong>local attention</strong>: each square looks at its neighbours in that one map.</li>
+    <li><strong>Block 2, spatial attention</strong> (a standard transformer layer). Every square attends to all 880 squares of the frame, for object shape and context. It is identical in all six models; its own contribution was not measured (next step).</li>
+  </ul>
   <div class="tbl"><table>
     <tr><th>block</th><th class="n">parameters</th></tr>
-    <tr><td>position embeddings (880 squares × 96)</td><td class="n">84,480</td></tr>
-    <tr><td>belt context (spatial transformer over all squares)</td><td class="n">74,784</td></tr>
-    <tr><td>frame attention (q/k/v/o, 4 heads × 24)</td><td class="n">38,400</td></tr>
-    <tr><td>feed-forward + norms</td><td class="n">37,536</td></tr>
+    <tr><td>position embeddings (880 squares × 96, used by block 2)</td><td class="n">84,480</td></tr>
+    <tr><td>block 2: spatial attention + its feed-forward</td><td class="n">74,784</td></tr>
+    <tr><td>block 1: attention (q/k/v/o, 4 heads × 24)</td><td class="n">38,400</td></tr>
+    <tr><td>block 1: feed-forward + norms</td><td class="n">37,536</td></tr>
     <tr><td>bottleneck 256 → 96</td><td class="n">34,176</td></tr>
     <tr><td>head</td><td class="n">97</td></tr>
   </table></div>
@@ -187,11 +193,11 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
   <figure><img src="report/img/alignment.png" alt="Before alignment the rock is in different columns; after alignment it is in the same column in every view" loading="lazy"></figure>
 
   <h3>3.6 Cross-frame attention: a learned trust weight per view</h3>
-  <p>The learned matrices W_q and W_k turn patches into queries and keys. A softmax over the match scores gives weights that sum to 1. A glared view gets a low weight, so the blend relies on the clean views.</p>
+  <p>This is block 1 in <code>beltpulse</code> and <code>noalign</code>. The learned matrices W_q and W_k turn patches into queries and keys. A softmax over the match scores gives weights that sum to 1. A glared view gets a low weight, so the blend relies on the clean views.</p>
   <figure><img src="report/img/trust.png" alt="Query and key matrices give match scores 4.0, 0.0 and 3.6; softmax gives weights 0.59, 0.01 and 0.40" loading="lazy"></figure>
 
   <h3>3.7 Six trained models and four voting baselines</h3>
-  <p>All models share the backbone, bottleneck, belt-context transformer, head, loss and training schedule. <strong>Only the fusion step differs</strong>, so differences in results come from fusion.
+  <p>All models share the backbone, bottleneck, both attention blocks, head, loss and training schedule (the same 269k parameters). <strong>Only the fusion step differs</strong>: a fixed rule before block 1 (then block 1 attends locally), or learned weights inside block 1 (cross-frame). So differences in results come from fusion.
      BeltPulse-Net is the whole system (belt motion, physics labels, aligned multi-view samples and the fusion models); cross-frame attention is one of its fusion options.</p>
   <figure><img src="report/img/baselines.png" alt="Combine-then-decide (trained fusion) versus decide-then-combine (votes)" loading="lazy"></figure>
   <div class="tbl"><table>
@@ -327,7 +333,7 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
   <ul>
     <li><strong>Labels:</strong> LLM boxes are about ±30–50 px. Human review corrected them, but square-level IoU is still limited by box precision.</li>
     <li><strong>Seeds:</strong> 3 seeds for <code>avg</code> and <code>beltpulse</code> at 3 views; the 8-view run is one seed, so gaps under ~0.03 there are not significant.</li>
-    <li><strong>Counting:</strong> counting objects by connected blobs is weak (1.63 regions per object, exact count 55 %). A per-object tracker is the remedy.</li>
+    <li><strong>Counting:</strong> counting objects by connected blobs is weak (1.63 regions per object, exact count 55 %), so the output is a per-square impurity map, not an object count.</li>
     <li><strong>Validation vs test:</strong> validation IoU (~0.75) is above test (~0.65). The test videos are harder, and validation has only 3 videos.</li>
     <li><strong>Rolling:</strong> covered by the test video and the wide window, but there is no separate rolling-only score yet.</li>
     <li><strong>Simulated glare:</strong> most glare is painted on. <code>jaspilito_4</code> is the only real-glare test video, and multi-view still gains +0.05 to +0.11 IoU there.</li>
@@ -337,11 +343,11 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
 <section id="next">
   <h2>7. Next steps</h2>
   <ol>
-    <li><strong>Per-object decisions:</strong> track boxes across frames with belt physics and decide once per object, which fixes counting.</li>
+    <li><strong>Live use:</strong> estimate the belt shift from past frames only; the future views add about 4k frames of latency, or use only past views (needs retraining).</li>
     <li><strong>Rolling score:</strong> score the flagged rolling intervals separately.</li>
     <li><strong>More 8-view seeds</strong> for averaging and attention.</li>
     <li><strong>Stronger backbone:</strong> DINOv2 features instead of frozen ResNet-18.</li>
-    <li><strong>Lighter model:</strong> test whether the belt-context transformer (a third of the parameters) is needed.</li>
+    <li><strong>Spatial-transformer test:</strong> train without the spatial transformer to measure what it adds (with its position embeddings, 59 % of the parameters).</li>
     <li><strong>Operating point:</strong> tune the decision threshold for high recall vs few false alarms.</li>
   </ol>
 </section>

@@ -260,3 +260,36 @@ look at each other ("is this patch unusual compared to the rest of the belt?", l
 
 ## E4. Visualise which patches the transformer listens to — **done**
 Implemented as step 08 (`src/08_explain_attention.py`, `docs/08_attention_explained.md`).
+
+---
+
+## E17. PatchCore baseline: detection without labels (from the literature review)
+**What:** a label-free baseline. Store frozen ResNet layer2+3 patch features from ore-only frames (`iron_ore_*` train videos) in a memory bank. Score each test square by its distance to the nearest normal patch (PatchCore, `literature/13_*`).
+
+**Why:** it shows how much our LLM + physics labels are worth. If PatchCore comes close, the labelling effort matters less. It also lines up with the closest recent belt paper (`literature/05_*`, unsupervised).
+
+**How:** reuse the cached features from step 05. Use a coreset of about 1 % of the patches, a k-NN distance, and a threshold picked on validation, then report object IoU on the same test grid. It could also be run on the belt-aligned average of the views, giving a multi-frame PatchCore.
+
+**Effort:** ~half a day. **Status:** idea.
+
+---
+
+## E18. Learned offset on top of the belt shift (STSN-style, for rolling objects)
+**What:** predict a small (dx, dy) per square and view, starting from the physics alignment, with a deformable sampling layer (`literature/09_*`), instead of a fixed 3 × 3 or 7 × 7 search window.
+
+**Why:** the window gives only whole-square offsets, and its cost grows with its area (49 candidates at 7 × 7). A learned continuous offset could follow rolling rocks more precisely and more cheaply.
+
+**How:** `torchvision.ops.deform_conv2d` on the aligned view features, with offsets initialised to 0 (pure physics). Compare against T8w7 on `jaspilito_4` and `canga3`.
+
+**Effort:** ~1 day. **Status:** idea.
+
+---
+
+## E19. Learned glare mask instead of the saturation rule (from M2-Net)
+**What:** replace the brightness-saturation rule in `glareskip` with a small learned highlight-detection head, following M2-Net's highlight feature extractor (`literature/14_*`). Use it to down-weight views where the object square is under glare.
+
+**Why:** the saturation rule misses soft glare and wet shine. A learned mask is an explicit "trust this view?" signal that attention could use.
+
+**How:** train the head on the simulated-glare masks from step 04 (free labels), then feed the mask as an extra input or attention bias to the cross-frame stage.
+
+**Effort:** ~1 day. **Status:** idea.

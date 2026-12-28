@@ -41,6 +41,7 @@ at a predictable position. **BeltPulse-Net lines those frames up using the belt'
 
 [Mendeley *In-lab Image Dataset of Foreign Objects and Anomalies in Iron Ore Conveyor Belts*](https://data.mendeley.com/datasets/s25x2bnshz/1) (CC BY 4.0):
 **19 videos**, 1280 × 720, **26,460 frames**; the authors flag 2,990 frames as "has object" but give **no object locations**.
+The dataset does include a small YOLO set with hand-drawn boxes ([de Sousa et al., 2025](https://doi.org/10.1016/j.dib.2025.111537)), but those boxes mark the belt region (one class, `conveyor`), used for cropping. They do not mark the foreign objects.
 
 | split | videos | 3-view samples | 8-view samples |
 |---|---|---|---|
@@ -54,7 +55,7 @@ at a predictable position. **BeltPulse-Net lines those frames up using the belt'
 
 ## 3. Method
 
-<img src="docs/report/img/pipeline.png" alt="Pipeline: raw frames, belt motion, labels, samples, frozen ResNet features, training of six models, evaluation, attention analysis, per-object tracker" width="100%">
+<img src="docs/report/img/pipeline.png" alt="Pipeline: raw frames, belt motion, labels, samples, frozen ResNet features, training of six models, evaluation, attention analysis, impurity map per frame" width="100%">
 
 *Teal = trained · amber = fixed physics or rule (no learning) · grey = data or frozen pretrained network.*
 
@@ -91,14 +92,18 @@ A square counts as "object" if at least 25 % of it lies inside a box.
 | simulated glare | one random view (train); view t in half of test | each view with p = 0.3; view t in half of test |
 
 ### 3.4 The per-frame model (269k trainable parameters)
-<img src="docs/report/img/model.png" alt="ResNet features, bottleneck, kinematic alignment, frame attention, belt context, head" width="100%">
+<img src="docs/report/img/model.png" alt="Bottleneck and belt alignment, then two paths: fixed fusion into one map followed by local attention (avg, median, glareskip, single), or all views kept for cross-frame attention (beltpulse, noalign); both continue into spatial attention over all 880 squares and the head" width="100%">
+
+Every model has the same two attention blocks; only what block 1 sees differs:
+- **Block 1** (4 heads × 24, then a feed-forward network). In `beltpulse` and `noalign` it is **cross-frame attention**: each square of view t looks at the same 3 × 3 / 7 × 7 window in every view and weighs the views. In `avg`, `median` and `glareskip` the views are first combined by a fixed rule into one map (in `single` there is only view t), so block 1 is **local attention**: each square looks at its neighbours in that one map.
+- **Block 2, spatial attention** (a standard transformer layer). Every square attends to all 880 squares of the frame, for object shape and context. It is identical in all six models; its own contribution was not measured (next step E16).
 
 | block | parameters |
 |---|---|
-| position embeddings (880 squares × 96) | 84,480 |
-| belt context (spatial transformer over all squares) | 74,784 |
-| frame attention (q/k/v/o, 4 heads × 24) | 38,400 |
-| feed-forward + norms | 37,536 |
+| position embeddings (880 squares × 96, used by block 2) | 84,480 |
+| block 2: spatial attention + its feed-forward | 74,784 |
+| block 1: attention (q/k/v/o, 4 heads × 24) | 38,400 |
+| block 1: feed-forward + norms | 37,536 |
 | bottleneck 256 → 96 | 34,176 |
 | head | 97 |
 
@@ -109,13 +114,13 @@ A search window around each square absorbs rolling and labelling error.
 <img src="docs/report/img/alignment.png" alt="Before alignment the rock is in different columns; after alignment it is in the same column in every view" width="100%">
 
 ### 3.6 Cross-frame attention: a learned trust weight per view
-The learned matrices W_q and W_k turn patches into queries and keys. A softmax over the match scores gives weights that sum to 1.
+This is block 1 in `beltpulse` and `noalign`. The learned matrices W_q and W_k turn patches into queries and keys. A softmax over the match scores gives weights that sum to 1.
 A glared view gets a low weight, so the blend relies on the clean views.
 
 <img src="docs/report/img/trust.png" alt="Query and key matrices give match scores 4.0, 0.0 and 3.6; softmax gives weights 0.59, 0.01 and 0.40" width="100%">
 
 ### 3.7 Six trained models and four voting baselines
-All models share the backbone, bottleneck, belt-context transformer, head, loss and training schedule. **Only the fusion step differs.**
+All models share the backbone, bottleneck, both attention blocks, head, loss and training schedule (the same 269k parameters). **Only the fusion step differs:** a fixed rule before block 1 (then block 1 attends locally), or learned weights inside block 1 (cross-frame).
 
 <img src="docs/report/img/baselines.png" alt="Combine-then-decide (trained fusion) versus decide-then-combine (votes)" width="100%">
 
@@ -241,18 +246,18 @@ Each cell is object IoU / false-alarm squares. `iron_ore_4` is ore only, so any 
 
 - **Labels:** LLM boxes are about ±30–50 px. Human review corrected them, but square-level IoU is still limited by box precision.
 - **Seeds:** there are 3 seeds for `avg` and `beltpulse` at 3 views; the 8-view run is one seed, so gaps under ~0.03 there are not significant.
-- **Counting:** counting objects by connected blobs is weak (1.63 regions per object, exact count 55 %). A per-object tracker is the remedy.
+- **Counting:** counting objects by connected blobs is weak (1.63 regions per object, exact count 55 %), so the output is a per-square impurity map, not an object count.
 - **Validation vs test:** validation IoU (~0.75) is above test (~0.65). The test videos are harder, and validation has only 3 videos.
 - **Rolling:** rolling is covered by the test video and the wide window, but there is no separate rolling-only score yet.
 - **Simulated glare:** most glare is painted on. `jaspilito_4` is the only real-glare test video, and multi-view still gains +0.05 to +0.11 IoU there.
 
 ## 7. Next steps
 
-1. **Per-object decisions:** track boxes across frames with belt physics and decide once per object, which fixes counting (step 10).
+1. **Live use:** estimate the belt shift from past frames only; the future views add about 4k frames of latency, or use only past views (needs retraining).
 2. **Rolling score (E15):** score the flagged rolling intervals separately.
 3. **More 8-view seeds** for averaging and attention.
 4. **Stronger backbone (E14):** DINOv2 features instead of frozen ResNet-18.
-5. **Lighter model (E16):** test whether the belt-context transformer (a third of the parameters) is needed.
+5. **Spatial-transformer test (E16):** train without the spatial transformer to measure what it adds (with its position embeddings, 59 % of the parameters).
 6. **Operating point:** tune the decision threshold for high recall vs few false alarms.
 
 ---
@@ -275,8 +280,9 @@ and ideas beyond the core pipeline are in [docs/extensions.md](docs/extensions.m
 | 07 | Evaluate (+ votes, AP, per video) | `src/07_evaluate.py`, `src/07b_multi_object.py` | [docs/07_evaluation.md](docs/07_evaluation.md) |
 | 08 | Look inside the attention | `src/08_explain_attention.py` | [docs/08_attention_explained.md](docs/08_attention_explained.md) |
 | 09 | Speed check | `src/09_speed.py` | ≈ 7 ms/frame on RTX 3050 |
-| 10 | One decision per object (smoke test) | `src/10_per_object.py` | [docs/10_per_object.md](docs/10_per_object.md) |
+| 10 | One decision per object (smoke test only; not part of the reported pipeline) | `src/10_per_object.py` | [docs/10_per_object.md](docs/10_per_object.md) |
 | 11 | Final report: slides + this page | `reports/final_report/` | [docs/11_final_report.md](docs/11_final_report.md) |
+| 12 | Literature review (15 papers, PDFs + summaries) | `literature/` | [docs/12_literature_review.md](docs/12_literature_review.md) |
 
 ### Run
 ```powershell

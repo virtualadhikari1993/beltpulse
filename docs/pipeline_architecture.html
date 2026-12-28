@@ -103,10 +103,10 @@ pre { margin: 0; background: var(--surface); border: 1px solid var(--line); bord
 
 <section>
   <h2>The whole pipeline</h2>
-  <p>Steps 01–05 prepare data once. Step 06 trains the per-frame models on cached features, and steps 07, 08 and 10 use the trained models.</p>
+  <p>Steps 01–05 prepare data once. Step 06 trains the per-frame models on cached features, and steps 07 and 08 use the trained models.</p>
   <figure>
     <div class="scroll">
-    <svg viewBox="0 0 1120 340" role="img" aria-label="Pipeline: raw frames, belt motion, labels, samples and frozen ResNet features feed training of six per-frame models; their outputs go to evaluation, attention pictures and the per-object tracker that produces one decision per object.">
+    <svg viewBox="0 0 1120 340" role="img" aria-label="Pipeline: raw frames, belt motion, labels, samples and frozen ResNet features feed training of six per-frame models; their outputs go to evaluation and attention pictures, and the trained model gives an impurity score for every square of each frame.">
       <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
       <!-- row 1 -->
       <rect class="bz" x="20" y="30" width="160" height="84" rx="6"/>
@@ -133,15 +133,12 @@ pre { margin: 0; background: var(--surface); border: 1px solid var(--line); bord
       <text class="t" x="262" y="228">07 Evaluate</text><text class="s" x="262" y="250">5 unseen test videos</text><text class="s" x="262" y="268">+ votes, AP, PR curves</text>
       <rect class="bp" x="480" y="200" width="160" height="84" rx="6"/>
       <text class="t" x="492" y="228">08 Attention</text><text class="s" x="492" y="250">which view is trusted</text><text class="s" x="492" y="268">at each square</text>
-      <rect class="bl" x="710" y="200" width="160" height="84" rx="6"/>
-      <text class="t" x="722" y="228">10 Per object</text><text class="s" x="722" y="250">tracker + sequence</text><text class="s" x="722" y="268">transformer</text>
-      <rect class="bp" x="940" y="200" width="160" height="84" rx="6"/>
-      <text class="t" x="952" y="228">Sorter output</text><text class="s" x="952" y="250">one call per object</text><text class="s" x="952" y="268">type + count</text>
+      <rect class="bp" x="710" y="200" width="160" height="84" rx="6"/>
+      <text class="t" x="722" y="228">Impurity map</text><text class="s" x="722" y="250">score per square</text><text class="s" x="722" y="268">22 × 40 per frame</text>
       <line class="e" x1="180" y1="242" x2="246" y2="242" marker-end="url(#m1)"/><text class="a" x="215" y="234" text-anchor="middle">weights</text>
       <line class="e" x1="410" y1="242" x2="476" y2="242" marker-end="url(#m1)"/><text class="a" x="445" y="234" text-anchor="middle">models</text>
-      <line class="e" x1="870" y1="242" x2="936" y2="242" marker-end="url(#m1)"/><text class="a" x="905" y="234" text-anchor="middle">tracks</text>
       <path class="e" d="M100 284V312H790V288" marker-end="url(#m1)"/>
-      <text class="a" x="445" y="330" text-anchor="middle">trained `single` model used as the per-frame detector</text>
+      <text class="a" x="445" y="330" text-anchor="middle">trained model scores every square of each frame</text>
     </svg>
     </div>
     <figcaption>Only the teal boxes learn anything. Belt motion, label propagation and sample building are physics and fixed rules. ResNet-18 is pretrained on ImageNet and never updated, so its features are computed once and cached.</figcaption>
@@ -211,8 +208,8 @@ pre { margin: 0; background: var(--surface); border: 1px solid var(--line); bord
         <tr><td>input</td><td class="mono">8 × 3 × 256 × 22 × 40</td><td>8 samples, 3 views each, 256 numbers per square</td></tr>
         <tr><td>bottleneck</td><td class="mono">8 × 3 × 96 × 22 × 40</td><td>256 numbers squeezed to 96 per square</td></tr>
         <tr><td>alignment</td><td class="mono">8 × 3 × 96 × 22 × 40</td><td>views slid by +3.3, 0, −3.0 squares (shift ÷ 32 px), so the stick covers the same squares</td></tr>
-        <tr><td>frame attention</td><td class="mono">8 × 22 × 40 × 96</td><td>each square of view t blends its 27 tokens (3 × 3 window × 3 views) into one</td></tr>
-        <tr><td>belt context</td><td class="mono">8 × 880 × 96</td><td>the 880 squares are 880 tokens that attend to each other</td></tr>
+        <tr><td>block 1 attention</td><td class="mono">8 × 22 × 40 × 96</td><td>beltpulse / noalign: each square of view t blends its 27 tokens (3 × 3 window × 3 views) into one. avg / median / glareskip / single: the views are already one map, so it blends the 9 neighbouring squares</td></tr>
+        <tr><td>block 2: spatial attention</td><td class="mono">8 × 880 × 96</td><td>the 880 squares are 880 tokens that attend to each other (same in all six models)</td></tr>
         <tr><td>head</td><td class="mono">8 × 22 × 40</td><td>one score per square → sigmoid → probability → above 0.5 = impurity</td></tr>
       </tbody>
     </table>
@@ -225,34 +222,43 @@ pre { margin: 0; background: var(--surface); border: 1px solid var(--line); bord
   <p>Input: the cached features of the views plus how far the belt moved between them. Output: one probability per square of the middle photo <i>t</i>, a 22 × 40 grid where each square is 32 × 32 px of the original frame.</p>
   <figure>
     <div class="scroll">
-    <svg viewBox="0 0 1110 225" role="img" aria-label="BeltPulse model: three views of ResNet features go through a 1x1 bottleneck, are shifted by the belt motion, combined by cross-frame attention, then all squares attend to each other, and a head gives one score per square.">
+    <svg viewBox="0 0 1110 290" role="img" aria-label="BeltPulse model: ResNet features of the views go through a 1x1 bottleneck and are shifted by the belt motion. Then the path splits. avg, median and glareskip first combine the views with a fixed rule into one map, and block 1 attends to each square's neighbours in that map. beltpulse and noalign keep all views, and block 1 is cross-frame attention over the same window in every view. Both paths continue into block 2, spatial attention over all 880 squares, which is identical in all six models, and a head gives one score per square.">
       <defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
-      <text class="a" x="80" y="60" text-anchor="middle">ResNet features</text>
-      <rect class="bz" x="20" y="72" width="120" height="30" rx="5"/><text class="s" x="80" y="92" text-anchor="middle">view t−k</text>
-      <rect class="bz" x="20" y="110" width="120" height="30" rx="5"/><text class="s" x="80" y="130" text-anchor="middle">view t</text>
-      <rect class="bz" x="20" y="148" width="120" height="30" rx="5"/><text class="s" x="80" y="168" text-anchor="middle">view t+k</text>
-      <text class="a" x="80" y="198" text-anchor="middle">256×22×40 each</text>
-      <line class="e" x1="140" y1="87" x2="186" y2="118" marker-end="url(#m2)"/>
-      <line class="e" x1="140" y1="125" x2="186" y2="125" marker-end="url(#m2)"/>
-      <line class="e" x1="140" y1="163" x2="186" y2="132" marker-end="url(#m2)"/>
-      <rect class="bl" x="190" y="80" width="140" height="90" rx="6"/>
-      <text class="t" x="202" y="108">Bottleneck</text><text class="s" x="202" y="130">1×1 convolutions</text><text class="s" x="202" y="148">256 → 96 numbers</text>
-      <rect class="bf" x="380" y="80" width="140" height="90" rx="6"/>
-      <text class="t" x="392" y="108">Kinematic align</text><text class="s" x="392" y="130">shift view by belt</text><text class="s" x="392" y="148">motion, no learning</text>
-      <text class="a" x="450" y="32" text-anchor="middle">belt shift per view (step 02)</text>
-      <line class="e" x1="450" y1="40" x2="450" y2="76" marker-end="url(#m2)"/>
-      <rect class="bl" x="570" y="80" width="140" height="90" rx="6"/>
-      <text class="t" x="582" y="108">Frame attention</text><text class="s" x="582" y="130">27 tokens / square</text><text class="s" x="582" y="148">weights the views</text>
-      <rect class="bl" x="760" y="80" width="140" height="90" rx="6"/>
-      <text class="t" x="772" y="108">Belt context</text><text class="s" x="772" y="130">880 squares look</text><text class="s" x="772" y="148">at each other</text>
-      <rect class="bl" x="950" y="80" width="140" height="90" rx="6"/>
-      <text class="t" x="962" y="108">Head</text><text class="s" x="962" y="130">score per square</text><text class="s" x="962" y="148">→ 22 × 40 grid</text>
-      <line class="e" x1="330" y1="125" x2="376" y2="125" marker-end="url(#m2)"/><text class="a" x="355" y="117" text-anchor="middle">3×96</text>
-      <line class="e" x1="520" y1="125" x2="566" y2="125" marker-end="url(#m2)"/><text class="a" x="545" y="117" text-anchor="middle">lined</text>
-      <line class="e" x1="710" y1="125" x2="756" y2="125" marker-end="url(#m2)"/><text class="a" x="735" y="117" text-anchor="middle">96/sq</text>
-      <line class="e" x1="900" y1="125" x2="946" y2="125" marker-end="url(#m2)"/><text class="a" x="925" y="117" text-anchor="middle">96/sq</text>
-      <path class="e" d="M570 184V192H900V184"/>
-      <text class="a" x="735" y="212" text-anchor="middle">the two transformer blocks</text>
+      <text class="a" x="70" y="72" text-anchor="middle">ResNet features</text>
+      <rect class="bz" x="20" y="82" width="100" height="28" rx="5"/><text class="s" x="70" y="101" text-anchor="middle">view t−k</text>
+      <rect class="bz" x="20" y="118" width="100" height="28" rx="5"/><text class="s" x="70" y="137" text-anchor="middle">view t</text>
+      <rect class="bz" x="20" y="154" width="100" height="28" rx="5"/><text class="s" x="70" y="173" text-anchor="middle">view t+k</text>
+      <text class="a" x="70" y="200" text-anchor="middle">256×22×40 each</text>
+      <line class="e" x1="120" y1="96" x2="146" y2="124" marker-end="url(#m2)"/>
+      <line class="e" x1="120" y1="132" x2="146" y2="132" marker-end="url(#m2)"/>
+      <line class="e" x1="120" y1="168" x2="146" y2="140" marker-end="url(#m2)"/>
+      <rect class="bl" x="150" y="94" width="120" height="76" rx="6"/>
+      <text class="t" x="162" y="118">Bottleneck</text><text class="s" x="162" y="138">1×1 conv</text><text class="s" x="162" y="155">256 → 96</text>
+      <line class="e" x1="270" y1="132" x2="296" y2="132" marker-end="url(#m2)"/>
+      <rect class="bf" x="300" y="94" width="125" height="76" rx="6"/>
+      <text class="t" x="312" y="118">Belt align</text><text class="s" x="312" y="138">shift by belt</text><text class="s" x="312" y="155">noalign: skipped</text>
+      <text class="a" x="362" y="24" text-anchor="middle">belt shift (step 02)</text>
+      <line class="e" x1="362" y1="30" x2="362" y2="90" marker-end="url(#m2)"/>
+      <path class="e" d="M425 132H445V70H461" marker-end="url(#m2)"/>
+      <path class="e" d="M425 132H445V200H641" marker-end="url(#m2)"/>
+      <rect class="bf" x="465" y="26" width="145" height="88" rx="6"/>
+      <text class="t" x="477" y="48">Fixed fusion</text><text class="s" x="477" y="68">avg · median ·</text><text class="s" x="477" y="84">glareskip → 1 map</text><text class="s" x="477" y="102">single: view t only</text>
+      <line class="e" x1="610" y1="70" x2="641" y2="70" marker-end="url(#m2)"/>
+      <text class="a" x="543" y="190" text-anchor="middle">beltpulse · noalign:</text>
+      <text class="a" x="543" y="220" text-anchor="middle">all views kept</text>
+      <rect class="bl" x="645" y="32" width="165" height="76" rx="6"/>
+      <text class="t" x="657" y="56">Block 1: local attn</text><text class="s" x="657" y="76">square vs its 3×3 / 7×7</text><text class="s" x="657" y="93">neighbours, 1 map</text>
+      <rect class="bl" x="645" y="162" width="165" height="76" rx="6"/>
+      <text class="t" x="657" y="186">Block 1: cross-frame</text><text class="s" x="657" y="206">same window in every</text><text class="s" x="657" y="223">view, weights the views</text>
+      <line class="e" x1="810" y1="70" x2="846" y2="120" marker-end="url(#m2)"/>
+      <line class="e" x1="810" y1="200" x2="846" y2="146" marker-end="url(#m2)"/>
+      <rect class="bl" x="850" y="94" width="140" height="76" rx="6"/>
+      <text class="t" x="862" y="118">Block 2: spatial</text><text class="s" x="862" y="138">all 880 squares</text><text class="s" x="862" y="155">attend to each other</text>
+      <text class="a" x="920" y="190" text-anchor="middle">same in all</text><text class="a" x="920" y="205" text-anchor="middle">6 models</text>
+      <line class="e" x1="990" y1="132" x2="1016" y2="132" marker-end="url(#m2)"/>
+      <rect class="bl" x="1020" y="94" width="80" height="76" rx="6"/>
+      <text class="t" x="1032" y="118">Head</text><text class="s" x="1032" y="138">score per</text><text class="s" x="1032" y="155">square</text>
+      <text class="a" x="555" y="270" text-anchor="middle">each attention block is followed by a feed-forward network; output = 22 × 40 grid of impurity scores</text>
     </svg>
     </div>
     <figcaption>About 270,000 trained numbers in total, against 11 million in the frozen ResNet. Runs at about 7 ms per frame on the laptop RTX 3050. Alignment is plain arithmetic: after it, a rock riding on the belt sits on the same square in every view.</figcaption>
@@ -302,7 +308,7 @@ pre { margin: 0; background: var(--surface); border: 1px solid var(--line); bord
   <p>The saved model does not store "trust view t−k". It stores three learned matrices that turn any patch into a query, a key and a value. The trust weights are computed again for every square of every photo, from whatever the views contain there.</p>
   <figure>
     <div class="scroll">
-    <svg viewBox="0 0 1110 325" role="img" aria-label="For one square, each patch passes through the learned matrix W_k to become a key, and the square of view t passes through W_q to become a query. The query is compared with each key to give scores 4.0, 0.0 and 3.6, softmax turns them into weights 0.59, 0.01 and 0.40, and the values are blended with those weights before going on to the belt context and the head.">
+    <svg viewBox="0 0 1110 325" role="img" aria-label="For one square, each patch passes through the learned matrix W_k to become a key, and the square of view t passes through W_q to become a query. The query is compared with each key to give scores 4.0, 0.0 and 3.6, softmax turns them into weights 0.59, 0.01 and 0.40, and the values are blended with those weights before going on to the spatial attention block and the head.">
       <defs><marker id="m7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
       <text class="h" x="20" y="28">Teal = trained once, saved in beltpulse.pt. Everything else is computed fresh for this square.</text>
       <!-- patches -->
@@ -360,7 +366,7 @@ pre { margin: 0; background: var(--surface); border: 1px solid var(--line); bord
       <text class="t" x="942" y="122">Blend</text><text class="s" x="942" y="142">Σ weight × value</text><text class="s" x="942" y="160">(value = W_v × patch)</text>
       <line class="e" x1="1010" y1="176" x2="1010" y2="252" marker-end="url(#m7)"/>
       <rect class="bl" x="930" y="256" width="160" height="50" rx="6"/>
-      <text class="s" x="942" y="277">belt context → head</text><text class="t" x="942" y="296">impurity: 0.93</text>
+      <text class="s" x="942" y="277">spatial attn → head</text><text class="t" x="942" y="296">impurity: 0.93</text>
     </svg>
     </div>
     <figcaption>Illustrative numbers for the three centre patches. The real model scores all 27 patches (3 × 3 window × 3 views) and runs 4 such attentions side by side ("heads"), each with its own matrices. On a clean square the same matrices give the three views similar scores, so the weights come out near 1/3. <code>avg</code> uses 1/3 everywhere, for every input.</figcaption>
@@ -402,10 +408,10 @@ pre { margin: 0; background: var(--surface); border: 1px solid var(--line); bord
       <line class="e" x1="116" y1="163" x2="161" y2="130" marker-end="url(#m4)"/>
       <rect class="slot" x="165" y="50" width="165" height="140" rx="6"/>
       <text class="t" x="177" y="76">Fusion slot</text>
-      <text class="s" x="177" y="100">single: view t only</text><text class="s" x="177" y="118">avg · median</text><text class="s" x="177" y="136">glareskip</text><text class="s" x="177" y="154">noalign · beltpulse</text>
+      <text class="s" x="177" y="98">single: view t</text><text class="s" x="177" y="114">avg · median · glareskip</text><text class="a" x="185" y="130">→ local attention</text><text class="s" x="177" y="152">noalign · beltpulse</text><text class="a" x="185" y="168">→ cross-frame attn</text>
       <line class="e" x1="330" y1="120" x2="371" y2="120" marker-end="url(#m4)"/>
       <rect class="bl" x="375" y="90" width="120" height="60" rx="6"/>
-      <text class="t" x="387" y="114">Belt context</text><text class="s" x="387" y="134">+ head</text>
+      <text class="t" x="387" y="114">Spatial attn</text><text class="s" x="387" y="134">+ head</text>
       <line class="e" x1="495" y1="120" x2="545" y2="120" marker-end="url(#m4)"/><text class="a" x="520" y="112" text-anchor="middle">grid</text>
       <rect class="bz" x="585" y="58" width="96" height="30" rx="5"/><text class="s" x="633" y="78" text-anchor="middle">view t−k</text>
       <rect class="bz" x="585" y="103" width="96" height="30" rx="5"/><text class="s" x="633" y="123" text-anchor="middle">view t</text>
@@ -447,34 +453,6 @@ pre { margin: 0; background: var(--surface); border: 1px solid var(--line); bord
 </section>
 
 <section>
-  <h2>One decision per object</h2>
-  <p>A sorter needs one decision per object, but an object is visible in 30 to 600 frames. Step 10 links per-frame detections into tracks using belt physics. A sequence transformer then reads each track and makes one call.</p>
-  <figure>
-    <div class="scroll">
-    <svg viewBox="0 0 1120 195" role="img" aria-label="Per object: the per-frame model finds impurity squares, these become blobs and boxes, a physics tracker links boxes across frames into a track, a sequence transformer reads the track, and the decision is ore or a typed, counted impurity.">
-      <defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
-      <rect class="bl" x="10" y="50" width="148" height="90" rx="6"/><text class="t" x="22" y="78">Per-frame model</text><text class="s" x="22" y="100">impurity squares</text><text class="s" x="22" y="118">in every frame</text>
-      <rect class="bf" x="200" y="50" width="148" height="90" rx="6"/><text class="t" x="212" y="78">Blobs → boxes</text><text class="s" x="212" y="100">touching squares</text><text class="s" x="212" y="118">= one blob</text>
-      <rect class="bf" x="390" y="50" width="148" height="90" rx="6"/><text class="t" x="402" y="78">Physics tracker</text><text class="s" x="402" y="100">predict with belt</text><text class="s" x="402" y="118">motion, link boxes</text>
-      <rect class="bp" x="580" y="50" width="148" height="90" rx="6"/><text class="t" x="592" y="78">Track</text><text class="s" x="592" y="100">30–600 frames</text><text class="s" x="592" y="118">of one object</text>
-      <rect class="bl" x="770" y="50" width="148" height="90" rx="6"/><text class="t" x="782" y="78">Seq. transformer</text><text class="s" x="782" y="100">[CLS] + ≤ 64 frames</text><text class="s" x="782" y="118">2 layers</text>
-      <rect class="bp" x="960" y="50" width="148" height="90" rx="6"/><text class="t" x="972" y="78">Decision</text><text class="s" x="972" y="100">ore → not counted</text><text class="s" x="972" y="118">else type + count</text>
-      <line class="e" x1="158" y1="95" x2="196" y2="95" marker-end="url(#m5)"/><text class="a" x="179" y="87" text-anchor="middle">grid</text>
-      <line class="e" x1="348" y1="95" x2="386" y2="95" marker-end="url(#m5)"/><text class="a" x="369" y="87" text-anchor="middle">boxes</text>
-      <line class="e" x1="538" y1="95" x2="576" y2="95" marker-end="url(#m5)"/><text class="a" x="559" y="87" text-anchor="middle">IDs</text>
-      <line class="e" x1="728" y1="95" x2="766" y2="95" marker-end="url(#m5)"/><text class="a" x="749" y="87" text-anchor="middle">tokens</text>
-      <line class="e" x1="918" y1="95" x2="956" y2="95" marker-end="url(#m5)"/><text class="a" x="939" y="87" text-anchor="middle">class</text>
-      <text class="a" x="464" y="164" text-anchor="middle">IoU &gt; 0.1 or</text><text class="a" x="464" y="180" text-anchor="middle">centre ≤ 64 px</text>
-      <text class="a" x="654" y="164" text-anchor="middle">token = ResNet in box</text><text class="a" x="654" y="180" text-anchor="middle">mean + max (512)</text>
-      <text class="a" x="844" y="164" text-anchor="middle">vs MeanPool and</text><text class="a" x="844" y="180" text-anchor="middle">per-frame + votes</text>
-      <text class="a" x="1034" y="164" text-anchor="middle">only tracks with</text><text class="a" x="1034" y="180" text-anchor="middle">≥ 3 detections</text>
-    </svg>
-    </div>
-    <figcaption>The tracker does the counting: it turned 119 raw detections into 6 tracks for the 3 sticks in <code>7_wood_3</code>. The transformer decides which tracks count and what type they are. A lamp reflection does not move with the belt, so it rarely forms a long track. Classes: ore, wood, plastic, canga, jaspilito, tool.</figcaption>
-  </figure>
-</section>
-
-<section>
   <h2>Two variants</h2>
   <div class="tbl">
     <table>
@@ -499,8 +477,6 @@ pre { margin: 0; background: var(--surface); border: 1px solid var(--line); bord
         <tr><td>3 · attention</td><td>beltpulse vs avg, median, glareskip and votes</td><td><span class="pill ok">ready</span></td></tr>
         <tr><td>3b · many views</td><td>T8w7 beltpulse vs T8w7 avg</td><td><span class="pill ok">ready</span></td></tr>
         <tr><td>4 · rolling</td><td>scores on rolling intervals only (avg ≤ single ≤ beltpulse?)</td><td><span class="pill no">metric not built</span></td></tr>
-        <tr><td>5 · per object</td><td>SeqTransformer vs MeanPool vs per-frame votes</td><td><span class="pill ok">ready</span></td></tr>
-        <tr><td>6 · counting</td><td>count error per video for each track filter</td><td><span class="pill no">not built</span></td></tr>
       </tbody>
     </table>
   </div>
@@ -511,9 +487,7 @@ pre { margin: 0; background: var(--surface); border: 1px solid var(--line); bord
   <h2>Run order</h2>
   <ol class="run">
     <li><b>3 views, about 1 hour.</b> Features for all samples (05), then the 6 models (06), evaluation with votes (07), several objects per photo (07b), attention pictures (08).</li>
-    <li><b>8 views, about 4 hours.</b> The same steps with <code>--variant T8w7</code>.</li>
-    <li><b>Per object.</b> Step 10 with <code>--detector full</code>, using the full 3-view <code>single</code> model.</li>
-  </ol>
+    <li><b>8 views, about 4 hours.</b> The same steps with <code>--variant T8w7</code>.</li>  </ol>
 <pre>.venv\Scripts\python src\05_extract_features.py
 .venv\Scripts\python src\06_train.py
 .venv\Scripts\python src\07_evaluate.py
