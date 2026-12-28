@@ -117,18 +117,18 @@ For consecutive grey frames $I_1, I_2$ with Fourier transforms $F_1, F_2$, the n
 \begin{equation}
 R = \frac{F_1 \, F_2^{*}}{\lvert F_1 \, F_2^{*} \rvert}, \qquad (\Delta x, \Delta y) = \arg\max \, \mathcal{F}^{-1}\{R\}
 \end{equation}
-peaks at the shift between the frames~\cite{ren2010}. Over all 19 videos $\Delta y \approx 0$, so the belt moves along $x$ only, at 0 (stopped) to 48\,px per frame. Summing $\Delta x$ gives the shift $d(t, t')$ between any two frames. It is used twice: to copy labels between frames and to align views inside the model.
+peaks at the shift between the frames~\cite{ren2010}. We use OpenCV's implementation on the belt region at half resolution, with a Hann window against edge effects, and scale the shift back to full-resolution pixels. In all 19 videos the median $\lvert\Delta y\rvert$ is at most 0.25\,px, so the belt moves along $x$ only; the median speed per video ranges from 0 (belt stopped) to 48\,px per frame. Summing $\Delta x$ gives the shift $d(t, t')$ between any two frames. It is used twice: to copy labels between frames and to align views inside the model.
 
 \subsection{Labels from LLM keyframes, belt physics and human review}
 Because the dataset has no object positions, we built them in four steps.
 (1)~An LLM drew boxes on 67 keyframes shown as contact sheets.
 (2)~The boxes were copied to neighbouring frames by the measured belt shift, labelling 2,858 more frames.
-(3)~Where objects roll, a plain copy drifts off the object. A frame was flagged when the copied box ended more than 60\,px from the next keyframe's box. For flagged frames we blended between the two keyframes and added 24 more LLM keyframes. This halved the number of flagged intervals from 14 to 7.
+(3)~Where objects roll, a plain copy drifts off the object. Frames between two keyframes that both show the object therefore blend the two keyframes' boxes, each moved by the belt shift. A keyframe pair is flagged as rolling when the second keyframe's box lies more than 60\,px from where physics predicts it from the first; 24 more LLM keyframes were added in flagged intervals, which halved their number from 14 to 7.
 (4)~All labels were reviewed and corrected by hand before the final runs.
 The result is 2,949 labelled frames with 3,355 boxes. A square is labelled ``object'' if at least 25\% of it lies inside a box.
 
 \subsection{Multi-view samples and synthetic glare}
-A sample is the target frame $t$ plus neighbours spaced $k$ frames apart: $\{t-k, t, t+k\}$ for $V=3$, $\{t-3k,\dots,t+4k\}$ for $V=8$. $k$ is the smallest gap over which the belt has moved at least 96\,px (six squares), so a glare spot does not cover the same part of the object in every view. To train for G1 we paint synthetic glare: a soft white disc of radius 90--220\,px at 70--100\% strength. For $V=3$, 75\% of training samples get glare on one random view. For $V=8$, each view gets glare with probability 0.3. At test time half the samples have glare on the target view $t$ and half are clean, so the two cases can be compared directly.
+A sample is the target frame $t$ plus neighbours spaced $k$ frames apart: $\{t-k, t, t+k\}$ for $V=3$, $\{t-3k,\dots,t+4k\}$ for $V=8$. $k$ is the smallest gap over which the belt has moved at least 96\,px (three squares), so a glare spot does not cover the same part of the object in every view. To train for G1 we paint synthetic glare: a soft white Gaussian spot (radius 90--220\,px, peak strength 70--100\%), placed over an object in 70\% of cases. For $V=3$, 75\% of training samples get glare on one random view. For $V=8$, each view gets glare with probability 0.3. At test time half the samples have glare on the target view $t$ and half are clean, so the two cases can be compared directly.
 
 \subsection{Per-frame network}
 \begin{figure*}[t]
@@ -138,7 +138,7 @@ A sample is the target frame $t$ plus neighbours spaced $k$ frames apart: $\{t-k
 \label{fig:model}
 \end{figure*}
 
-Each frame is halved to $352\times640$ and passed through a frozen ImageNet ResNet-18~\cite{he2016} up to \texttt{layer3}, giving a $256\times22\times40$ feature map, cached once. The trained part (Fig.~\ref{fig:model}, 269k parameters) is:
+Each $1280\times720$ frame is resized to $640\times352$ and passed through a frozen ImageNet ResNet-18~\cite{he2016} up to \texttt{layer3}, giving a $256\times22\times40$ feature map, cached once. The trained part (Fig.~\ref{fig:model}, 269k parameters) is:
 a $1\times1$ bottleneck to 96 channels;
 \emph{belt alignment} (below);
 \emph{block~1}, an attention layer (4 heads of width 24) with a feed-forward network, whose input depends on the fusion mode;
@@ -146,11 +146,11 @@ a $1\times1$ bottleneck to 96 channels;
 and a linear head giving one score per square.
 
 \subsection{Kinematic alignment}
-Let $x_j$ be the feature map of view $j$ and $d_j = d(t, t_j)$ its belt shift relative to the target frame, in pixels. Alignment slides each view back by the belt motion:
+Let $x_j$ be the feature map of view $j$ and $d_j = d(t, t_j)$ its belt shift relative to the target frame, in pixels of the original frame (one grid column is 32\,px). Alignment slides each view back by the belt motion:
 \begin{equation}
-\tilde{x}_j(r, c) = x_j\!\left(r,\; c + \operatorname{round}(d_j / 16)\right),
+\tilde{x}_j(r, c) = x_j\!\left(r,\; c + d_j / 32\right),
 \end{equation}
-so that an object riding on the belt sits in the same square $(r,c)$ in every view (Fig.~\ref{fig:align}a). This step has no parameters and costs nothing to train. A search window of $w\times w$ squares around each square ($w=3$ for $V=3$, $w=7$ for $V=8$) absorbs rolling, belt jitter and labelling error.
+with bilinear interpolation for fractional shifts and zeros where the shifted position falls outside the image. An object riding on the belt then sits in the same square $(r,c)$ in every view (Fig.~\ref{fig:align}a). This step has no parameters and costs nothing to train. A search window of $w\times w$ squares around each square ($w=3$ for $V=3$, $w=7$ for $V=8$) absorbs rolling, belt jitter and labelling error.
 
 \begin{figure*}[t]
 \centering
@@ -163,12 +163,12 @@ so that an object riding on the belt sits in the same square $(r,c)$ in every vi
 \end{figure*}
 
 \subsection{Cross-frame attention: a learned trust weight per view}
-In the \texttt{beltpulse} model, block~1 lets each square of view $t$ (query $q = W_q \tilde{x}_t(r,c)$) attend to the $V w^2$ patches $p$ of its window in all aligned views (keys $k_p = W_k p$, values $v_p = W_v p$):
+In the \texttt{beltpulse} model, block~1 lets each square of view $t$ attend to the $V w^2$ patches of its window in all aligned views. Each patch $p$ (from view $j$ at window offset $o$) gets a learned view embedding and offset embedding, $\hat p = p + e_j + e_o$. For each of the 4 heads, with query $q = W_q \hat{x}_t(r,c)$, keys $k_p = W_k \hat p$ and values $v_p = W_v \hat p$ (width 24),
 \begin{equation}
 \alpha_p = \frac{\exp(q^{\top} k_p / \sqrt{24})}{\sum_{p'} \exp(q^{\top} k_{p'} / \sqrt{24})}, \qquad
-y(r,c) = \sum_p \alpha_p \, v_p .
+y(r,c) = \sum_p \alpha_p \, v_p ,
 \end{equation}
-The weights sum to one, so the total weight given to a view acts as a learned trust value. A glared view should receive a low weight, and the blend then relies on the clean views (Fig.~\ref{fig:align}b). No glare label is ever given to the model.
+and the heads are concatenated and projected by $W_o$. Patches from a neighbouring view whose position has moved outside the image are masked out of the softmax. The weights sum to one, so the total weight given to a view acts as a learned trust value. A glared view should receive a low weight, and the blend then relies on the clean views (Fig.~\ref{fig:align}b). No glare label is ever given to the model.
 
 \subsection{Compared models and training}
 All six models share the same network, loss and schedule; only the fusion differs (Table~\ref{tab:models}). The voting baselines run the trained \texttt{single} model on every aligned view and combine its \emph{answers}, so they test ``decide, then combine'' against ``combine features, then decide''.

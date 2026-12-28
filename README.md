@@ -79,7 +79,7 @@ Result: **2,949 labelled frames, 3,355 object boxes.**
 *A rolling canga rock: red = plain physics copy, green = two-keyframe correction.*
 
 ### 3.3 From a camera frame to a training sample
-Frames are halved to 640 × 352, which is 40 × 22 squares of 16 px. A frozen ResNet-18 (up to layer3) gives 256 numbers per square.
+Frames are resized from 1280 × 720 to 640 × 352, which is 40 × 22 squares of 16 px. A frozen ResNet-18 (up to layer3) gives 256 numbers per square.
 A square counts as "object" if at least 25 % of it lies inside a box.
 
 <img src="docs/report/img/sample.png" alt="Camera frame to model photo to features to one training sample with answer grid" width="100%">

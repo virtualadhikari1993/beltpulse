@@ -161,7 +161,7 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
     <figcaption>A rolling canga rock: red = plain physics copy, green = two-keyframe correction.</figcaption></figure>
 
   <h3>3.3 From a camera frame to a training sample</h3>
-  <p>Frames are halved to 640 × 352, which is 40 × 22 squares of 16 px. A frozen ResNet-18 (up to layer3) gives 256 numbers per square. A square counts as "object" if at least 25 % of it lies inside a box.</p>
+  <p>Frames are resized from 1280 × 720 to 640 × 352, which is 40 × 22 squares of 16 px. A frozen ResNet-18 (up to layer3) gives 256 numbers per square. A square counts as "object" if at least 25 % of it lies inside a box.</p>
   <figure><img src="report/img/sample.png" alt="Camera frame to model photo to features to one training sample with answer grid" loading="lazy"></figure>
   <div class="tbl"><table>
     <tr><th></th><th>3-view variant</th><th>8-view variant (T8w7)</th></tr>
