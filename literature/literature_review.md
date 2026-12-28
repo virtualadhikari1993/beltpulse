@@ -1,8 +1,5 @@
 # Literature review
 
-This review covers all 14 papers in this folder. The numbers in brackets, such as [07], are the paper numbers used in the [literature README](README.md) and in the reference list at the end.
-The shorter review of the seven core papers is kept in [top_papers/literature_review.md](top_papers/literature_review.md).
-
 ## 1. The problem on real belts
 
 Most work on foreign objects on conveyor belts comes from coal mining. In coal mines, a stray anchor rod or wooden bar can tear a belt lengthwise, and a torn belt is costly.
