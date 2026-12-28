@@ -45,7 +45,7 @@ Missing access to any of these is marked **negatively**.
 | III. Results | 1.5 | 3-view and 8-view results, alignment gain, attention vs averaging + seed stability, glare recall, per-video, speed | Table II main results, Fig 5 baselines, Fig 6 trust weights, Table III per video |
 | IV. Discussion | 0.6 | What worked and why; what did not (attention ≈ averaging); limitations; **learning** (explicit list) | — |
 | V. Conclusion and future work | 0.3 | | — |
-| References | 0.5 | 15 papers, IEEE style | — |
+| References | 0.5 | 14 papers, IEEE style | — |
 
 ## Slides: 12 slides max
 

@@ -1,6 +1,6 @@
 # Step 12: Literature review
 
-**What:** 15 papers collected ([literature/README.md](../literature/README.md)). The 8 most relevant are reviewed in [literature/literature_review.md](../literature/literature_review.md). One-click PDF links for all 15 are in the table at the top of the literature README.
+**What:** 14 papers collected ([literature/README.md](../literature/README.md)). The 7 most relevant are reviewed in [literature/literature_review.md](../literature/literature_review.md). One-click PDF links for all 14 are in the table at the top of the literature README.
 
 **In plain words:** the papers fall into two groups.
 - Mining papers detect foreign objects on coal belts **one frame at a time** and clean up bad images (dust, darkness) before detecting.

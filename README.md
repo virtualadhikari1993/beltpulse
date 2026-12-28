@@ -41,7 +41,7 @@ at a predictable position. **BeltPulse-Net lines those frames up using the belt'
 
 [Mendeley *In-lab Image Dataset of Foreign Objects and Anomalies in Iron Ore Conveyor Belts*](https://data.mendeley.com/datasets/s25x2bnshz/1) (CC BY 4.0):
 **19 videos**, 1280 × 720, **26,460 frames**; the authors flag 2,990 frames as "has object" but give **no object locations**.
-The dataset does include a small YOLO set with hand-drawn boxes ([de Sousa et al., 2025](https://doi.org/10.1016/j.dib.2025.111537)), but those boxes mark the belt region (one class, `conveyor`), used for cropping. They do not mark the foreign objects.
+The dataset does include a small YOLO set with hand-drawn boxes, but those boxes mark the belt region (one class, `conveyor`), used for cropping. They do not mark the foreign objects.
 
 | split | videos | 3-view samples | 8-view samples |
 |---|---|---|---|
@@ -282,7 +282,7 @@ and ideas beyond the core pipeline are in [docs/extensions.md](docs/extensions.m
 | 09 | Speed check | `src/09_speed.py` | ≈ 7 ms/frame on RTX 3050 |
 | 10 | One decision per object (smoke test only; not part of the reported pipeline) | `src/10_per_object.py` | [docs/10_per_object.md](docs/10_per_object.md) |
 | 11 | Final report: slides + this page | `reports/final_report/` | [docs/11_final_report.md](docs/11_final_report.md) |
-| 12 | Literature review (15 papers, PDFs + summaries) | `literature/` | [docs/12_literature_review.md](docs/12_literature_review.md) |
+| 12 | Literature review (14 papers, one-click PDF links + summaries) | `literature/` | [docs/12_literature_review.md](docs/12_literature_review.md) |
 
 ### Run
 ```powershell

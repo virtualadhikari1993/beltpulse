@@ -49,14 +49,14 @@ foreign-object detection, conveyor belt, multi-frame fusion, attention, phase co
 \label{fig:teaser}
 \end{figure}
 
-Iron ore is moved from mine to plant on long conveyor belts. Foreign objects that ride along with the ore (wood from supports, plastic sheets, lost tools, or rock of the wrong mineral such as canga or jaspilito) can tear the belt, jam crushers and contaminate the product. Plants therefore watch the belt with an overhead camera, and automatic detection on that video is an active research topic~\cite{desousa2025,luo2023,fan2024,chen2022,jin2026}.
+Iron ore is moved from mine to plant on long conveyor belts. Foreign objects that ride along with the ore (wood from supports, plastic sheets, lost tools, or rock of the wrong mineral such as canga or jaspilito) can tear the belt, jam crushers and contaminate the product. Plants therefore watch the belt with an overhead camera, and automatic detection on that video is an active research topic~\cite{luo2023,fan2024,chen2022,jin2026}.
 
 The camera sees a hard scene: dark, cluttered ore piles, strong lamp reflections on wet or shiny surfaces, motion blur at high belt speed, and objects that roll or rotate. A glare spot can cover an object completely in one frame (Fig.~\ref{fig:teaser}). A single-frame detector cannot recover what that frame does not show.
 
 The belt itself offers a way out. It moves steadily in one direction at a speed that can be measured from the images. An object seen at time $t$ is therefore also visible in earlier and later frames at a position that can be predicted, and the glare spot, which is fixed to the lamp, does not move with it. If the frames are aligned by the belt motion, one bad frame can be outvoted by its neighbours.
 
 \subsection{Prior work and context}
-\textit{Belt foreign-object detection.} Most published systems are single-frame detectors from the coal industry. Luo et al.~\cite{luo2023} make YOLOv5 faster and lighter for coal-mine belts; Fan et al.~\cite{fan2024} tune YOLOv5s for objects partly buried in coal or hidden by dust; Chen et al.~\cite{chen2022} adapt YOLOv4 to low illumination and use GridMask occlusion during training. Jin et al.~\cite{jin2026} detect and localise anomalies on coal belts without labels, and point out that ore piles break the assumptions of standard surface-defect detectors. All of these handle occlusion \emph{within} one frame. For iron ore, de~Sousa et al.~\cite{desousa2025} released the dataset we use: 19 lab videos of a hematite belt with foreign objects, but only frame-level ``normal/anomalous'' flags and no object locations.
+\textit{Belt foreign-object detection.} Most published systems are single-frame detectors from the coal industry. Luo et al.~\cite{luo2023} make YOLOv5 faster and lighter for coal-mine belts; Fan et al.~\cite{fan2024} tune YOLOv5s for objects partly buried in coal or hidden by dust; Chen et al.~\cite{chen2022} adapt YOLOv4 to low illumination and use GridMask occlusion during training. Jin et al.~\cite{jin2026} detect and localise anomalies on coal belts without labels, and point out that ore piles break the assumptions of standard surface-defect detectors. All of these handle occlusion \emph{within} one frame. For iron ore, the public dataset we use has 19 lab videos of a hematite belt with foreign objects, but only frame-level ``normal/anomalous'' flags and no object locations.
 
 \textit{Video object detection.} Using neighbouring frames is standard in general video detection. FGFA~\cite{zhu2017} warps neighbour features to the current frame with optical flow and averages them; STSN~\cite{bertasius2018} learns where to sample in neighbouring frames with deformable convolutions; SELSA~\cite{wu2019} fuses proposals across the whole video by similarity. Non-local networks~\cite{wang2018} and transformers~\cite{vaswani2017} provide the attention machinery for such fusion. These methods must \emph{learn} or estimate motion, because objects in natural video move freely.
 
@@ -66,7 +66,7 @@ The belt itself offers a way out. It moves steadily in one direction at a speed 
 
 \subsection{Contributions}
 \begin{enumerate}
-\item Square-level location labels for the de~Sousa dataset~\cite{desousa2025}, built from LLM-drawn keyframe boxes copied along the belt with the measured shift, corrected where objects roll, and reviewed by hand (2,949 frames, 3,355 boxes).
+\item Square-level location labels for a public iron-ore belt dataset, built from LLM-drawn keyframe boxes copied along the belt with the measured shift, corrected where objects roll, and reviewed by hand (2,949 frames, 3,355 boxes).
 \item Parameter-free kinematic alignment of 3 or 8 frames from the phase-correlation belt shift.
 \item A controlled comparison of six trained fusion models that share the same 269k-parameter network, plus four voting baselines, with 3 and 8 views and three seeds.
 \item Evidence that belt-aligned fusion beats a single frame under synthetic and real glare, motion blur and rolling, and an analysis of what cross-frame attention learns.
@@ -92,7 +92,7 @@ The belt itself offers a way out. It moves steadily in one direction at a speed 
 (G4) stay fast enough for a live belt.
 
 \subsection{Dataset}
-We use the public \emph{In-lab Image Dataset of Foreign Objects and Anomalies in Iron Ore Conveyor Belts}~\cite{desousa2025} (Mendeley Data, CC~BY~4.0). It contains 19 videos ($1280\times720$, 120\,fps, 26,460 frames) of a lab conveyor carrying hematite, with wood, plastic, tools (``things''), canga and jaspilito added by hand. The authors mark 2,990 frames as containing an object but give no object positions. The included YOLO boxes mark the belt region only. We split by \emph{video}, so no test video is seen in training (Table~\ref{tab:data}). The test set includes \texttt{jaspilito\_4}, the only video with real glare, strong motion blur and two rolling intervals, and \texttt{iron\_ore\_4}, which contains ore only and measures false alarms.
+We use the public \emph{In-lab Image Dataset of Foreign Objects and Anomalies in Iron Ore Conveyor Belts}\footnote{Mendeley Data, \url{https://data.mendeley.com/datasets/s25x2bnshz/1}, licence CC~BY~4.0.}. It contains 19 videos ($1280\times720$, 120\,fps, 26,460 frames) of a lab conveyor carrying hematite, with wood, plastic, tools (``things''), canga and jaspilito added by hand. The authors mark 2,990 frames as containing an object but give no object positions. The included YOLO boxes mark the belt region only. We split by \emph{video}, so no test video is seen in training (Table~\ref{tab:data}). The test set includes \texttt{jaspilito\_4}, the only video with real glare, strong motion blur and two rolling intervals, and \texttt{iron\_ore\_4}, which contains ore only and measures false alarms.
 
 \begin{table}[t]
 \caption{Video-level split and number of samples}
@@ -331,7 +331,6 @@ BeltPulse-Net shows that a conveyor belt's own measurable motion can be used to 
 
 %% ======================================================================
 \begin{thebibliography}{00}
-\bibitem{desousa2025} F.~L.~M. de~Sousa, T.~E.~A. de~Oliveira, S.~E. Delabrida, and B.~N. Coelho, ``Image dataset for foreign object detection in iron ore conveyor belt systems,'' \emph{Data in Brief}, vol.~60, Art.~no.~111537, 2025, doi: 10.1016/j.dib.2025.111537.
 \bibitem{luo2023} B.~Luo, Z.~Kou, C.~Han, J.~Wu, and S.~Liu, ``A faster and lighter detection method for foreign objects in coal mine belt conveyors,'' \emph{Sensors}, vol.~23, no.~14, Art.~no.~6276, 2023.
 \bibitem{fan2024} H.~Fan, J.~Liu, X.~Yan, C.~Zhang, X.~Cao, and Q.~Mao, ``A fast and high-accuracy foreign object detection method for belt conveyor coal flow images with target occlusion,'' \emph{Sensors}, vol.~24, no.~16, Art.~no.~5251, 2024.
 \bibitem{chen2022} Y.~Chen, X.~Sun, L.~Xu, S.~Ma, J.~Li, Y.~Pang, and G.~Cheng, ``Application of YOLOv4 algorithm for foreign object detection on a belt conveyor in a low-illumination environment,'' \emph{Sensors}, vol.~22, no.~18, Art.~no.~6851, 2022.

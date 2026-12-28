@@ -1,6 +1,6 @@
 # Literature review
 
-This review covers the eight papers that bear most directly on BeltPulse-Net. One-click PDF links for all of them are in [README.md](README.md).
+This review covers the seven papers that bear most directly on BeltPulse-Net. One-click PDF links for all of them are in [README.md](README.md).
 The other seven papers in this folder are background (ResNet, the Transformer, Dice loss and so on) and are listed in [README.md](README.md).
 
 ## 1. The problem on real belts
@@ -20,11 +20,11 @@ The main difference from BeltPulse is that their method is unsupervised and work
 
 ## 2. Our data
 
-We use the dataset of de Sousa et al. (2025). Hematite runs on a 35 cm × 1.10 m lab conveyor, filmed from above by a Jetson TX2 at 120 fps and 1280 × 720.
-Wood, plastic, tools and other minerals (canga, jaspilito) were placed on the belt by hand. The frames are sorted into normal and anomalous folders and grouped by object type.
-The paper argues that a public iron-ore dataset fills a gap, since the coal and gold datasets in this area are only available on request. It suggests the data for anomaly detection, YOLO-style detection and segmentation.
+We use the public *In-lab Image Dataset of Foreign Objects and Anomalies in Iron Ore Conveyor Belts* on Mendeley Data (https://data.mendeley.com/datasets/s25x2bnshz/1, CC BY 4.0).
+Hematite runs on a lab conveyor, filmed from above at 120 fps and 1280 × 720. Wood, plastic, tools and other minerals (canga, jaspilito) were placed on the belt by hand.
+The frames are sorted into normal and anomalous folders and grouped by object type.
 
-For us, the paper matters most for what it does not provide. There are no object locations on the raw video frames, so we had to build our own labels: LLM keyframes, belt-physics propagation and human review.
+For us, the dataset matters most for what it does not provide. There are no object locations on the raw video frames, so we had to build our own labels: LLM keyframes, belt-physics propagation and human review.
 The recording setup (a fixed overhead camera on a belt of variable speed) is also what makes our whole approach possible.
 
 ## 3. Using the belt's motion
@@ -71,11 +71,10 @@ As far as we found, no published belt-inspection work uses the belt's own motion
 
 ## References
 
-1. F. L. Martins de Sousa, T. E. Alves de Oliveira, S. E. Delabrida Silva, B. N. Coelho. Image dataset for foreign object detection in iron ore conveyor belt systems. *Data in Brief*, 2025. https://doi.org/10.1016/j.dib.2025.111537
-2. H. Fan, J. Liu, X. Yan, C. Zhang, X. Cao, Q. Mao. A fast and high-accuracy foreign object detection method for belt conveyor coal flow images with target occlusion. *Sensors* 24(16):5251, 2024. https://doi.org/10.3390/s24165251
-3. W. Jin, Y. Tang, L. Zhu. Semantic-deviation-anchored multi-branch fusion for unsupervised anomaly detection and localization in unstructured conveyor-belt coal scenes. arXiv:2602.07694, 2026. https://arxiv.org/abs/2602.07694
-4. J. Ren, J. Jiang, T. Vlachos. High-accuracy sub-pixel motion estimation from noisy images in Fourier domain. *IEEE Trans. Image Processing* 19(5):1379–1384, 2010. https://doi.org/10.1109/TIP.2009.2039056
-5. X. Zhu, Y. Wang, J. Dai, L. Yuan, Y. Wei. Flow-guided feature aggregation for video object detection. *ICCV*, 2017. https://arxiv.org/abs/1703.10025
-6. G. Bertasius, L. Torresani, J. Shi. Object detection in video with spatiotemporal sampling networks. *ECCV*, 2018. https://arxiv.org/abs/1803.05549
-7. X. Wang, R. Girshick, A. Gupta, K. He. Non-local neural networks. *CVPR*, 2018. https://arxiv.org/abs/1711.07971
-8. K. Roth, L. Pemula, J. Zepeda, B. Schölkopf, T. Brox, P. Gehler. Towards total recall in industrial anomaly detection. *CVPR*, 2022. https://arxiv.org/abs/2106.08265
+1. H. Fan, J. Liu, X. Yan, C. Zhang, X. Cao, Q. Mao. A fast and high-accuracy foreign object detection method for belt conveyor coal flow images with target occlusion. *Sensors* 24(16):5251, 2024. https://doi.org/10.3390/s24165251
+2. W. Jin, Y. Tang, L. Zhu. Semantic-deviation-anchored multi-branch fusion for unsupervised anomaly detection and localization in unstructured conveyor-belt coal scenes. arXiv:2602.07694, 2026. https://arxiv.org/abs/2602.07694
+3. J. Ren, J. Jiang, T. Vlachos. High-accuracy sub-pixel motion estimation from noisy images in Fourier domain. *IEEE Trans. Image Processing* 19(5):1379–1384, 2010. https://doi.org/10.1109/TIP.2009.2039056
+4. X. Zhu, Y. Wang, J. Dai, L. Yuan, Y. Wei. Flow-guided feature aggregation for video object detection. *ICCV*, 2017. https://arxiv.org/abs/1703.10025
+5. G. Bertasius, L. Torresani, J. Shi. Object detection in video with spatiotemporal sampling networks. *ECCV*, 2018. https://arxiv.org/abs/1803.05549
+6. X. Wang, R. Girshick, A. Gupta, K. He. Non-local neural networks. *CVPR*, 2018. https://arxiv.org/abs/1711.07971
+7. K. Roth, L. Pemula, J. Zepeda, B. Schölkopf, T. Brox, P. Gehler. Towards total recall in industrial anomaly detection. *CVPR*, 2022. https://arxiv.org/abs/2106.08265

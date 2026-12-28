@@ -1,11 +1,10 @@
 # Literature
 
-The 15 papers I read for BeltPulse-Net. **Every PDF link below downloads the paper with one click**, and none needs a login.
-★ marks the eight core papers covered in the [literature review](literature_review.md).
+The 14 papers I read for BeltPulse-Net. **Every PDF link below downloads the paper with one click**, and none needs a login.
+★ marks the seven core papers covered in the [literature review](literature_review.md).
 
 | # | Paper | PDF (one click) | Source |
 |---|---|---|---|
-| 01 ★ | de Sousa et al. 2025, iron-ore conveyor foreign-object dataset, *Data in Brief* | [PDF](https://pmc.ncbi.nlm.nih.gov/articles/PMC12175246/pdf/) | [doi](https://doi.org/10.1016/j.dib.2025.111537) · [dataset](https://data.mendeley.com/datasets/s25x2bnshz/1) |
 | 02 | Luo et al. 2023, faster and lighter coal-belt foreign-object detection, *Sensors* | [PDF](https://github.com/virtualadhikari1993/beltpulse/raw/main/literature/02_Luo2023_FasterLighter_CoalBelt_FOD_Sensors.pdf) | [doi](https://doi.org/10.3390/s23146276) |
 | 03 ★ | Fan et al. 2024, coal-flow foreign objects under occlusion, *Sensors* | [PDF](https://github.com/virtualadhikari1993/beltpulse/raw/main/literature/03_Fan2024_Occlusion_CoalFlow_FOD_Sensors.pdf) | [doi](https://doi.org/10.3390/s24165251) |
 | 04 | Chen et al. 2022, YOLOv4 for belts in low illumination, *Sensors* | [PDF](https://github.com/virtualadhikari1993/beltpulse/raw/main/literature/04_Chen2022_YOLOv4_LowIllumination_Belt_FOD.pdf) | [doi](https://doi.org/10.3390/s22186851) |
@@ -22,16 +21,10 @@ The 15 papers I read for BeltPulse-Net. **Every PDF link below downloads the pap
 | 15 | Milletari et al. 2016, V-Net and Dice loss, *3DV* | [PDF](https://arxiv.org/pdf/1606.04797) | [arXiv](https://arxiv.org/abs/1606.04797) |
 
 **Where the PDFs live.** Papers 02–04 are CC BY 4.0, so their PDFs are stored in this folder.
-The others are linked at their official open source: arXiv, the PubMed Central copy of 01 (CC BY-NC-ND), and the author's repository copy of 06 (IEEE copyright).
+The others are linked at their official open source: arXiv, and the author's repository copy of 06 (IEEE copyright).
 Their licences don't allow a copy to be stored here.
 
-## The eight core papers
-
-**01. de Sousa et al. (2025). Image dataset for foreign object detection in iron ore conveyor belt systems.** *Data in Brief.*
-[doi](https://doi.org/10.1016/j.dib.2025.111537) · [dataset](https://data.mendeley.com/datasets/s25x2bnshz/1)
-
-This is the paper behind our dataset: a lab conveyor carrying hematite, filmed from above at 120 fps, with wood, plastic, tools and other minerals added by hand.
-Frames are only marked normal or anomalous, with no object positions, which is why we had to make our own labels.
+## The seven core papers
 
 **03. Fan et al. (2024). A fast and high-accuracy foreign object detection method for belt conveyor coal flow images with target occlusion.** *Sensors.*
 [doi](https://doi.org/10.3390/s24165251)
