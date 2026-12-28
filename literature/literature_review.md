@@ -1,8 +1,5 @@
 # Literature review
 
-This review covers the seven papers that bear most directly on BeltPulse-Net. One-click PDF links for all of them are in [README.md](README.md).
-The other seven papers in this folder are background (ResNet, the Transformer, Dice loss and so on) and are listed in [README.md](README.md).
-
 ## 1. The problem on real belts
 
 Most work on foreign objects on conveyor belts comes from coal mining. In coal mines, a stray anchor rod or wooden bar can tear a belt lengthwise, and a torn belt is costly.
