@@ -1,7 +1,7 @@
 # Literature
 
 The 14 papers I read for BeltPulse-Net. **Every PDF link below downloads the paper with one click**, and none needs a login.
-★ marks the seven core papers covered in the [literature review](literature_review.md).
+All 14 are covered in the [literature review](literature_review.md). ★ marks the seven core papers, which also have a shorter review of their own ([top_papers/literature_review.md](top_papers/literature_review.md)).
 
 | # | Paper | PDF (one click) | Source |
 |---|---|---|---|
@@ -62,7 +62,7 @@ Attention over every position in space and time in a video. Our cross-frame atte
 
 It uses frozen ResNet patch features and flags patches that look unlike anything normal, with no labels needed. The setup is very close to ours, and it is the obvious baseline to run against.
 
-## Background papers (not in the review)
+## Background papers
 
 | # | Paper | Why it's here |
 |---|---|---|

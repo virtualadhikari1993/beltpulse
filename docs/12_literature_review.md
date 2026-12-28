@@ -1,6 +1,6 @@
 # Step 12: Literature review
 
-**What:** 14 papers collected ([literature/README.md](../literature/README.md)). The 7 most relevant are reviewed in [literature/literature_review.md](../literature/literature_review.md). One-click PDF links for all 14 are in the table at the top of the literature README.
+**What:** 14 papers collected ([literature/README.md](../literature/README.md)). All 14 are reviewed in [literature/literature_review.md](../literature/literature_review.md); the earlier review of the 7 core papers is in [literature/top_papers/literature_review.md](../literature/top_papers/literature_review.md). One-click PDF links for all 14 are in the table at the top of the literature README.
 
 **In plain words:** the papers fall into two groups.
 - Mining papers detect foreign objects on coal belts **one frame at a time** and clean up bad images (dust, darkness) before detecting.
@@ -13,4 +13,4 @@ It is roughly FGFA (a video detector, paper 07) with optical flow replaced by be
 
 **New ideas from the reading** were added to [extensions.md](extensions.md) as E17–E19.
 
-**Download notes:** all open access. Paper 01 (the dataset article) was rendered to PDF from its open full text, because PubMed Central and ScienceDirect block scripts. That copy has no figures.
+**Download notes:** all open access.
