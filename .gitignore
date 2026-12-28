@@ -7,11 +7,38 @@ __pycache__/
 *.zip
 data/raw/
 
-# Regenerable caches and trained weights (step 05 features ~1+ GB; models from step 06/10)
+# Regenerable caches (step 05 features ~1+ GB). Trained weights in data/models/ ARE committed (~1 MB each).
 data/features/
-data/models/
 *.pt
+!data/models/**/*.pt
 
 # Run logs
 outputs/logs/
 node_modules/
+
+# Course material, not part of the project (HealthCom2024.zip is already covered by *.zip)
+instructions.txt
+
+# Literature PDFs we may not redistribute: arXiv default licence (arXiv-only distribution) and IEEE copyright.
+# They are linked in literature/README.md instead. CC BY 4.0 papers (01-04) are committed.
+literature/**/05_*.pdf
+literature/**/06_*.pdf
+literature/**/07_*.pdf
+literature/**/08_*.pdf
+literature/**/09_*.pdf
+literature/**/10_*.pdf
+literature/**/11_*.pdf
+literature/**/12_*.pdf
+literature/**/13_*.pdf
+literature/**/14_*.pdf
+literature/**/15_*.pdf
+
+# LaTeX build by-products
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.bbl
+*.blg
