@@ -158,30 +158,31 @@ section("Title");
 // 2 - motivation
 section("Motivation");
 {
-  const s = content("Motivation: one frame is not enough",
-    "Foreign objects on an ore belt damage equipment and contaminate the product. A camera can spot them, but glare and motion blur hide objects in individual frames. The belt itself offers the fix: it moves predictably, so earlier and later frames show the same object at a known position, while the glare stays with the lamp.");
-  plate(s, M, 1.4, 6.6, 4.1);
-  img(s, "final_submission/slides/figs/motivation_three_views.jpg", M + 0.1, 1.5, 6.4, 1.75, { alt: "Three frames of the belt: a wood stick is clear in t − k and t + k but hidden by glare in t" });
-  ["t − k", "t (glare)", "t + k"].forEach((h, i) => label(s, h, M + 0.1 + i * 2.13, 3.3, 2.13, 0.3, { size: 12, bold: true, align: "center" }));
-  label(s, "Same wood stick in three frames: glare hides it in frame t, but not in t − k or t + k. Below: belt speed per video.", M + 0.25, 3.62, 6.1, 0.5, { size: 12, italic: true });
-  img(s, "docs/report/img/belt_speed.png", M + 0.4, 4.1, 5.8, 1.35, { alt: "Median belt speed per video" });
-  const items = [
-    ["Why it matters", "Wood, plastic, lost tools and wrong ore types (canga, jaspilito) tear belts, jam crushers and contaminate the product."],
-    ["Why it is hard", "Dark, cluttered ore; lamp glare on shiny surfaces; motion blur at speed; objects that roll or rotate."],
-    ["What a single frame cannot do", "If glare covers the object, the frame simply does not contain it: no detector can recover it from that frame alone."],
-    ["What the belt gives us", "A measurable shift (0–48 px per frame, along X only). The object reappears at a predictable place in nearby frames."],
-  ];
-  items.forEach(([h, t], i) => {
-    const y = 1.4 + i * 1.03;
-    num(s, i + 1, 7.5, y + 0.05, 0.45, i === 3 ? C.accent1 : C.accent4);
-    label(s, h, 8.1, y, 4.63, 0.35, { size: 15, bold: true });
-    label(s, t, 8.1, y + 0.36, 4.63, 0.65, { size: 13 });
-  });
-  card(s, M, 5.7, CW, 1.05, HEX.paleTeal);
+  const s = content("Motivation: what this project does",
+    "A camera above an iron-ore conveyor films the ore going past. The job is to mark, in every frame, where foreign objects are. The difficulty is glare and blur, which can hide an object in a single frame. The key fact is that the belt moves at a speed we can measure, so the same object appears again a few frames later at a predictable place. BeltPulse-Net lines those frames up and combines them.");
+  card(s, M, 1.35, CW, 1.05, HEX.paleTeal);
   s.addText([
-    { text: "Idea: ", options: { bold: true, color: HEX.ink } },
-    { text: "line the frames up using the belt's own motion, then let the clean views outvote the spoiled one.", options: { color: HEX.ink } },
-  ], { x: M + 0.3, y: 5.75, w: CW - 0.6, h: 0.95, fontSize: 18, valign: "middle", margin: 0, isTextBox: true });
+    { text: "In one sentence: ", options: { bold: true, color: HEX.ink } },
+    { text: "a camera above an iron-ore conveyor belt films the ore going past, and BeltPulse-Net marks, in every frame, where a foreign object is (wood, plastic, a lost tool, a rock of the wrong mineral), even when lamp glare hides it in that frame.", options: { color: HEX.ink } },
+  ], { x: M + 0.3, y: 1.38, w: CW - 0.6, h: 1.0, fontSize: 16, valign: "middle", margin: 0, isTextBox: true });
+  const steps = [
+    ["What the camera sees", "ex_in_tminus.jpg", "Iron ore moving on the belt, with a wood stick lying among it.", C.accent4],
+    ["The problem: glare", "ex_in_t_glare.jpg", "A few frames later a lamp reflection washes out the same spot. Looking at this frame alone, a detector can miss the stick or mistake the glare for an object.", C.accent2],
+    ["The key fact: the belt moves", "ex_in_tplus.jpg", "The stick is still visible in nearby frames, shifted by a distance we can measure from the video itself.", C.accent3],
+    ["The output: an impurity map", "ex_pred_beltpulse.jpg", "BeltPulse-Net lines the frames up, combines them and marks the stick (red) in the glared frame.", C.accent1],
+  ];
+  steps.forEach(([h, f, t, col], i) => {
+    const x = M + i * 3.09, w = 2.85;
+    num(s, i + 1, x, 2.62, 0.42, col);
+    label(s, h, x + 0.52, 2.62, w - 0.52, 0.42, { size: 14, bold: true, valign: "middle" });
+    img(s, "final_submission/slides/figs/" + f, x, 3.15, w, 1.57, { alt: h });
+    label(s, t, x, 4.82, w, 1.2, { size: 12 });
+  });
+  card(s, M, 6.05, CW, 0.7);
+  s.addText([
+    { text: "Why it matters: ", options: { bold: true, color: HEX.ink } },
+    { text: "foreign objects tear belts, jam crushers and contaminate the product, so plants want automatic detection that keeps up with the belt in real time.", options: { color: HEX.ink } },
+  ], { x: M + 0.3, y: 6.08, w: CW - 0.6, h: 0.64, fontSize: 14, valign: "middle", margin: 0, isTextBox: true });
 }
 
 // 3 - prior work
@@ -225,28 +226,39 @@ section("Motivation");
 // 4 - problem statement
 section("Problem statement");
 {
-  const s = content("Problem statement and specific goals",
-    "Input: the target frame plus 2 or 7 neighbours. Output: an impurity score for every 16-pixel square of the halved frame (a 22 by 40 grid). Four goals: glare and blur, rolling, measuring what alignment and attention add, and speed.");
-  plate(s, M, 1.4, 6.3, 3.0);
-  img(s, "docs/report/img/sample.png", M + 0.1, 1.5, 6.1, 2.8, { alt: "Camera frame to model input to features to one training sample with answer grid" });
-  card(s, M, 4.6, 6.3, 2.15);
-  bullets(s, [
-    ["Input:", "frame t of an overhead belt video + V − 1 neighbours (V = 3 or 8)."],
-    ["Output:", "impurity score per square of a 22 × 40 grid (16-px squares on a 352 × 640 frame)."],
-    ["Targets:", "wood, plastic, tools, canga, jaspilito among hematite."],
-  ], M + 0.25, 4.8, 5.8, 1.85, 14, { gap: 8 });
+  const s = content("Problem statement: input, output and goals",
+    "Input: the target frame plus its neighbouring frames, 3 or 8 in total. Output: a score for every square of the target frame saying whether it contains a foreign object. Each square is 32 by 32 pixels of the camera image, 22 by 40 squares per frame. Four goals: cope with glare and blur, cope with rolling objects, measure what alignment and attention add, and run in real time.");
+  card(s, M, 1.35, CW, 1.0, HEX.paleTeal);
+  s.addText([
+    { text: "Task: ", options: { bold: true, color: HEX.ink } },
+    { text: "given a short stretch of belt video around a target frame t, mark every square of frame t that contains a foreign object, even when frame t itself is spoiled by glare, motion blur or a rolling object.", options: { color: HEX.ink } },
+  ], { x: M + 0.3, y: 1.38, w: CW - 0.6, h: 0.94, fontSize: 16, valign: "middle", margin: 0, isTextBox: true });
+  // input -> model -> output
+  label(s, "Input: frame t and its neighbours (3 or 8 frames)", M, 2.55, 5.3, 0.35, { size: 14, bold: true });
+  [["ex_in_tminus.jpg", "t − k"], ["ex_in_t_glare.jpg", "t (glare)"], ["ex_in_tplus.jpg", "t + k"]].forEach(([f, l], i) => {
+    const x = M + i * 1.8;
+    img(s, "final_submission/slides/figs/" + f, x, 3.05, 1.7, 0.94, { alt: "input frame " + l });
+    label(s, l, x, 4.05, 1.7, 0.3, { size: 12, align: "center", color: HEX.slate });
+  });
+  s.addShape(pres.shapes.RIGHT_ARROW, { x: 6.0, y: 3.3, w: 0.45, h: 0.45, fill: { color: HEX.slate }, line: { type: "none" } });
+  card(s, 6.55, 2.95, 2.45, 1.4, HEX.paleTeal);
+  label(s, "BeltPulse-Net", 6.7, 3.02, 2.15, 0.35, { size: 15, bold: true, align: "center" });
+  label(s, "align the frames by the belt's motion, combine them, score each square", 6.7, 3.4, 2.15, 0.9, { size: 12, align: "center" });
+  s.addShape(pres.shapes.RIGHT_ARROW, { x: 9.1, y: 3.3, w: 0.45, h: 0.45, fill: { color: HEX.slate }, line: { type: "none" } });
+  label(s, "Output: impurity map of frame t", 9.65, 2.55, 3.1, 0.35, { size: 14, bold: true });
+  img(s, "final_submission/slides/figs/ex_pred_beltpulse.jpg", 9.65, 2.95, 3.08, 1.7, { alt: "Output impurity map with the wood stick marked in red", align: "l" });
+  label(s, "a score per 32 × 32-px square (22 × 40 squares per frame); red = foreign object", M + 9.05, 4.7, 3.08, 0.5, { size: 11, color: HEX.slate });
   const goals = [
-    ["G1  Glare and blur", "Detect objects when the target frame is spoiled by glare or motion blur."],
-    ["G2  Rolling", "Cope with objects that roll, so they don't move exactly with the belt."],
-    ["G3  What helps, and why", "Measure physics alignment and learned cross-frame attention against fixed-rule fusion and voting."],
-    ["G4  Speed", "Fast enough for a live belt filmed at 120 fps."],
+    ["G1  Glare and blur", "Find the object even when the target frame is spoiled."],
+    ["G2  Rolling objects", "Rocks roll and sticks turn, so they don't move exactly with the belt."],
+    ["G3  What helps, and why", "Measure belt alignment and learned attention against simple averaging and voting."],
+    ["G4  Real time", "Fast enough for a belt filmed at 120 frames per second."],
   ];
   goals.forEach(([h, t], i) => {
-    const y = 1.4 + i * 1.36;
-    card(s, 7.15, y, 5.58, 1.22);
-    num(s, i + 1, 7.35, y + 0.15, 0.45);
-    label(s, h, 7.95, y + 0.14, 4.6, 0.4, { size: 16, bold: true, valign: "middle" });
-    label(s, t, 7.95, y + 0.58, 4.6, 0.6, { size: 13 });
+    const x = M + i * 3.09, w = 2.85, y = 5.3;
+    card(s, x, y, w, 1.45);
+    label(s, h, x + 0.2, y + 0.12, w - 0.4, 0.35, { size: 14, bold: true });
+    label(s, t, x + 0.2, y + 0.52, w - 0.4, 0.88, { size: 12 });
   });
 }
 
