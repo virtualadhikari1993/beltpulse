@@ -488,7 +488,7 @@ section("Future work");
     ["Code", REPO + "/tree/main/src"],
     ["Results", REPO + "/tree/main/outputs"],
     ["Trained weights", REPO + "/tree/main/data/models"],
-    ["Literature (Google Drive)", "https://drive.google.com/drive/folders/1qKQjC6lns9W2oE3kEQQw-povBJxNtSt7"],
+    ["Literature (one-click PDFs)", REPO + "/tree/main/literature"],
     ["Dataset", "https://data.mendeley.com/datasets/s25x2bnshz/1"],
     ["Report (PDF)", REPO + "/blob/main/final_submission/BeltPulse_Report.pdf"],
   ];
