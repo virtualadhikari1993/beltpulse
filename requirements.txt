@@ -1,6 +1,10 @@
-numpy
-opencv-python
-matplotlib
-tqdm
-jupyter
-# torch + torchvision: install separately with the CUDA index URL (see README.md)
+# Tested with Python 3.11.9 and the versions in the comments.
+numpy>=1.24          # 2.4.6
+opencv-python>=4.8   # 5.0.0
+matplotlib>=3.7      # 3.11.2
+tqdm>=4.60           # 4.70.1
+# torch + torchvision: install separately, with the command for your GPU (see RUNNING.md, Install step 3).
+# Tested: torch 2.5.1+cu121, torchvision 0.20.1+cu121.
+
+# Optional, only for src/11_make_report_ppt.py (the old intermediate-update deck):
+#   pip install pillow python-pptx

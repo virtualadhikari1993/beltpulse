@@ -2,7 +2,8 @@
 
 The raw videos come from the public Mendeley dataset
 [In-lab Image Dataset of Foreign Objects and Anomalies in Iron Ore Conveyor Belts](https://data.mendeley.com/datasets/s25x2bnshz/1)
-(Sousa et al., 2025, CC BY 4.0, doi 10.17632/s25x2bnshz.1). They are not stored here: download the zip and unpack it into `data/raw/ironore/`.
+(Sousa et al., 2025, CC BY 4.0, doi 10.17632/s25x2bnshz.1). They are not stored here: download the zip and unpack it into `data/raw/ironore/`, so that `data/raw/ironore/image-files/<video>/` exists
+(exact layout and commands: [../RUNNING.md, section 2](../RUNNING.md#2-get-the-dataset); check with `python scripts/check_setup.py`).
 
 What this folder holds (all made by this project):
 

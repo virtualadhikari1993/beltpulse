@@ -7,6 +7,7 @@ IITH MTech term project · final evaluation, December 2026
 **[Slides (PDF)](final_submission/BeltPulse_Slides.pdf)** ([PPTX](final_submission/BeltPulse_Slides.pptx)) ·
 [Submission folder and links](final_submission/README.md) ·
 [Results index](outputs/README.md) ·
+**[How to run it yourself](RUNNING.md)** ·
 [Repository guide](#repository-guide)
 
 <img src="docs/report/img/glare_examples.jpg" alt="Conveyor frames with synthetic glare spots and foreign objects among the ore" width="100%">
@@ -291,30 +292,30 @@ and ideas beyond the core pipeline are in [docs/extensions.md](docs/extensions.m
 | 11 | Final report: slides + this page | `reports/final_report/` | [docs/11_final_report.md](docs/11_final_report.md) |
 | 12 | Literature review (14 papers, one-click PDF links + summaries) | `literature/` | [docs/12_literature_review.md](docs/12_literature_review.md) |
 
-### Run
-```powershell
-# full pipeline unattended (keeps Windows awake, logs to outputs/logs/)
-.venv\Scripts\python scripts\run_full.py                    # 3 views: 05 -> 06 -> 07 -> 07b -> 08
-.venv\Scripts\python scripts\run_full.py --variant T8w7     # 8 views + 7x7 window
-.venv\Scripts\python scripts\run_full.py --seed 1 --modes avg beltpulse --from 06   # extra seed
-```
-Steps 01–04 only need re-running when labels change (`03c` → `04`).
-The raw videos are not in git: download the Mendeley zip and unpack it into `data/raw/ironore/` before step 01.
-The trained weights are committed in `data/models/`, so step 07 can be re-run without training once the features (step 05) are cached.
+### Quick start
+**Full step-by-step instructions (install, dataset, every variant, troubleshooting): [RUNNING.md](RUNNING.md).**
 
-### Setup
 ```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+git clone https://github.com/virtualadhikari1993/beltpulse.git; cd beltpulse
+python -m venv .venv; .venv\Scripts\Activate.ps1          # Linux/macOS: source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121   # or the CPU build
+# download https://data.mendeley.com/datasets/s25x2bnshz/1 and unpack it so that data/raw/ironore/image-files/ exists
+python scripts/check_setup.py                             # says what is missing
+
+python src/05_extract_features.py                         # ResNet features (once, ~15-30 min)
+python src/07_evaluate.py                                 # evaluate the committed weights -> outputs/07_eval/full/metrics.md
+python scripts/run_full.py                                # or retrain: 3 views, 05 -> 06 -> 07 -> 07b -> 08 (~95 min)
+python scripts/run_full.py --variant T8w7                 # 8 views + 7x7 window (~6.5 h)
 ```
+Labels, belt motion, samples and trained weights are committed; only the raw dataset (6 GB) and the feature cache are not.
 
 ### Folder layout
 ```
 data/raw/ironore/   original dataset (not in git)
 data/labels/        keyframes, keyframe boxes, propagated boxes
 src/                one script per step, numbered; common.py = shared helpers
-scripts/            unattended runner and queues
+scripts/            unattended runner (run_full.py), setup check (check_setup.py) and queues
 outputs/<step>/     pictures and metrics produced by each step
 docs/               one note per activity; docs/index.html = older web version of the report
 reports/            earlier slide decks and the builders of the figures
