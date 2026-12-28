@@ -46,3 +46,6 @@ literature/**/15_*.pdf
 *.fls
 *.bbl
 *.blg
+
+# Build output of the paper (the submitted copy is final_submission/BeltPulse_Report.pdf)
+final_submission/paper/main.pdf

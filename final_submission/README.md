@@ -1,0 +1,26 @@
+# Final submission: BeltPulse-Net
+
+**Rampukar Adhikari** · Roll AI26MTECH12002 · IIT Hyderabad · Term project 2026, final evaluation
+
+| File | What it is |
+|---|---|
+| [BeltPulse_Report.pdf](BeltPulse_Report.pdf) | Final report: IEEE conference format, 6 pages |
+| BeltPulse_Slides.pptx | Slides, at most 12 (in progress) |
+| [paper/](paper/) | LaTeX source of the report (`main.tex`) and its figures |
+| [slides/](slides/) | Source of the slide deck |
+
+## Links for the submission form
+
+| Form field | Link |
+|---|---|
+| Downloaded literature | https://github.com/virtualadhikari1993/beltpulse/tree/main/literature (one-click PDF link for all 15 papers) |
+| Dataset | https://data.mendeley.com/datasets/s25x2bnshz/1 (raw videos) · https://github.com/virtualadhikari1993/beltpulse/tree/main/data (our labels and metadata) |
+| Code | https://github.com/virtualadhikari1993/beltpulse/tree/main/src |
+| Results | https://github.com/virtualadhikari1993/beltpulse/tree/main/outputs (all results) · https://github.com/virtualadhikari1993/beltpulse/tree/main/data/models (trained weights) |
+
+## Rebuild the report
+
+```powershell
+cd final_submission\paper
+pdflatex main.tex; pdflatex main.tex   # MiKTeX; IEEEtran class is included in MiKTeX
+```
