@@ -1,16 +1,29 @@
 # Literature
 
-Papers I read for BeltPulse-Net. All 15 are free to read online. Their licences differ, though, so not every PDF can be stored in this repository:
+The 15 papers I read for BeltPulse-Net. **Every PDF link below downloads the paper with one click**, and none needs a login.
+★ marks the eight core papers covered in the [literature review](literature_review.md).
 
-| Papers | Licence | In this repository |
-|---|---|---|
-| 01–04 (Data in Brief, MDPI *Sensors*) | CC BY 4.0 | PDF included |
-| 05, 07–15 (arXiv) | arXiv's default licence: only arXiv may distribute | link only ([arXiv PDF links below](#pdf-links-for-papers-not-stored-here)) |
-| 06 (IEEE TIP) | © IEEE | link only (an open author copy is linked) |
+| # | Paper | PDF (one click) | Source |
+|---|---|---|---|
+| 01 ★ | de Sousa et al. 2025, iron-ore conveyor foreign-object dataset, *Data in Brief* | [PDF](https://pmc.ncbi.nlm.nih.gov/articles/PMC12175246/pdf/) | [doi](https://doi.org/10.1016/j.dib.2025.111537) · [dataset](https://data.mendeley.com/datasets/s25x2bnshz/1) |
+| 02 | Luo et al. 2023, faster and lighter coal-belt foreign-object detection, *Sensors* | [PDF](https://github.com/virtualadhikari1993/beltpulse/raw/main/literature/02_Luo2023_FasterLighter_CoalBelt_FOD_Sensors.pdf) | [doi](https://doi.org/10.3390/s23146276) |
+| 03 ★ | Fan et al. 2024, coal-flow foreign objects under occlusion, *Sensors* | [PDF](https://github.com/virtualadhikari1993/beltpulse/raw/main/literature/03_Fan2024_Occlusion_CoalFlow_FOD_Sensors.pdf) | [doi](https://doi.org/10.3390/s24165251) |
+| 04 | Chen et al. 2022, YOLOv4 for belts in low illumination, *Sensors* | [PDF](https://github.com/virtualadhikari1993/beltpulse/raw/main/literature/04_Chen2022_YOLOv4_LowIllumination_Belt_FOD.pdf) | [doi](https://doi.org/10.3390/s22186851) |
+| 05 ★ | Jin et al. 2026, semantic-deviation anomaly detection on conveyor coal, arXiv | [PDF](https://arxiv.org/pdf/2602.07694) | [arXiv](https://arxiv.org/abs/2602.07694) |
+| 06 ★ | Ren et al. 2010, sub-pixel motion estimation (phase correlation), *IEEE TIP* | [PDF](https://strathprints.strath.ac.uk/29259/1/subpixel_r4.pdf) (author copy) | [doi](https://doi.org/10.1109/TIP.2009.2039056) |
+| 07 | He et al. 2016, ResNet, *CVPR* | [PDF](https://arxiv.org/pdf/1512.03385) | [arXiv](https://arxiv.org/abs/1512.03385) |
+| 08 ★ | Zhu et al. 2017, FGFA flow-guided feature aggregation, *ICCV* | [PDF](https://arxiv.org/pdf/1703.10025) | [arXiv](https://arxiv.org/abs/1703.10025) |
+| 09 ★ | Bertasius et al. 2018, STSN spatiotemporal sampling, *ECCV* | [PDF](https://arxiv.org/pdf/1803.05549) | [arXiv](https://arxiv.org/abs/1803.05549) |
+| 10 | Wu et al. 2019, SELSA sequence-level aggregation, *ICCV* | [PDF](https://arxiv.org/pdf/1907.06390) | [arXiv](https://arxiv.org/abs/1907.06390) |
+| 11 | Vaswani et al. 2017, Attention is all you need, *NeurIPS* | [PDF](https://arxiv.org/pdf/1706.03762) | [arXiv](https://arxiv.org/abs/1706.03762) |
+| 12 ★ | Wang et al. 2018, Non-local neural networks, *CVPR* | [PDF](https://arxiv.org/pdf/1711.07971) | [arXiv](https://arxiv.org/abs/1711.07971) |
+| 13 ★ | Roth et al. 2022, PatchCore industrial anomaly detection, *CVPR* | [PDF](https://arxiv.org/pdf/2106.08265) | [arXiv](https://arxiv.org/abs/2106.08265) |
+| 14 | Huang et al. 2022, M2-Net specular highlight removal, arXiv | [PDF](https://arxiv.org/pdf/2207.09965) | [arXiv](https://arxiv.org/abs/2207.09965) |
+| 15 | Milletari et al. 2016, V-Net and Dice loss, *3DV* | [PDF](https://arxiv.org/pdf/1606.04797) | [arXiv](https://arxiv.org/abs/1606.04797) |
 
-- [literature_review.md](literature_review.md) is the actual review. It covers the eight papers closest to the project and explains how they fit together.
-- [top_papers/](top_papers/) holds the PDFs of those eight papers that may be redistributed (01, 03). The rest are linked below.
-- The other seven papers are background: methods we use but don't build on directly. They are listed at the end with a line each.
+**Where the PDFs live.** Papers 02–04 are CC BY 4.0, so their PDFs are stored in this folder.
+The others are linked at their official open source: arXiv, the PubMed Central copy of 01 (CC BY-NC-ND), and the author's repository copy of 06 (IEEE copyright).
+Their licences don't allow a copy to be stored here.
 
 ## The eight core papers
 
@@ -19,7 +32,6 @@ Papers I read for BeltPulse-Net. All 15 are free to read online. Their licences 
 
 This is the paper behind our dataset: a lab conveyor carrying hematite, filmed from above at 120 fps, with wood, plastic, tools and other minerals added by hand.
 Frames are only marked normal or anomalous, with no object positions, which is why we had to make our own labels.
-Note: the publisher's site blocks scripted downloads, so the PDF here was rebuilt from the open full text and has no figures. The DOI link has the proper version.
 
 **03. Fan et al. (2024). A fast and high-accuracy foreign object detection method for belt conveyor coal flow images with target occlusion.** *Sensors.*
 [doi](https://doi.org/10.3390/s24165251)
@@ -32,7 +44,7 @@ This paper uses a YOLOv5s tuned for coal belts where objects are partly buried o
 This is the closest recent paper. It works on a conveyor belt, outputs a localisation map, and makes the point that ore piles break the assumptions of standard defect detectors. It is unsupervised and single-frame, so it is a good comparison point rather than a competitor.
 
 **06. Ren et al. (2010). High-accuracy sub-pixel motion estimation from noisy images in Fourier domain.** *IEEE TIP.*
-[doi](https://doi.org/10.1109/TIP.2009.2039056) · [open copy](https://strathprints.strath.ac.uk/29259/)
+[doi](https://doi.org/10.1109/TIP.2009.2039056) · [open copy](https://strathprints.strath.ac.uk/29259/1/subpixel_r4.pdf)
 
 The paper explains phase correlation, which is how step 02 measures belt speed, and how to get sub-pixel accuracy when the images are noisy.
 (The paper usually cited for this, Guizar-Sicairos et al. 2008, isn't open access: https://doi.org/10.1364/OL.33.000156.)
@@ -57,7 +69,7 @@ Attention over every position in space and time in a video. Our cross-frame atte
 
 It uses frozen ResNet patch features and flags patches that look unlike anything normal, with no labels needed. The setup is very close to ours, and it is the obvious baseline to run against.
 
-## Background papers (in this folder, not in the review)
+## Background papers (not in the review)
 
 | # | Paper | Why it's here |
 |---|---|---|
@@ -68,19 +80,3 @@ It uses frozen ResNet patch features and flags patches that look unlike anything
 | 11 | Vaswani et al. 2017, Attention is all you need, *NeurIPS* ([arXiv](https://arxiv.org/abs/1706.03762)) | the transformer blocks |
 | 14 | Huang et al. 2022, M2-Net highlight removal, arXiv ([arXiv](https://arxiv.org/abs/2207.09965)) | removing glare instead of working around it |
 | 15 | Milletari et al. 2016, V-Net, *3DV* ([arXiv](https://arxiv.org/abs/1606.04797)) | the Dice part of our loss |
-
-## PDF links for papers not stored here
-
-| # | PDF |
-|---|---|
-| 05 | https://arxiv.org/pdf/2602.07694 |
-| 06 | https://strathprints.strath.ac.uk/29259/ (author copy) · https://doi.org/10.1109/TIP.2009.2039056 |
-| 07 | https://arxiv.org/pdf/1512.03385 |
-| 08 | https://arxiv.org/pdf/1703.10025 |
-| 09 | https://arxiv.org/pdf/1803.05549 |
-| 10 | https://arxiv.org/pdf/1907.06390 |
-| 11 | https://arxiv.org/pdf/1706.03762 |
-| 12 | https://arxiv.org/pdf/1711.07971 |
-| 13 | https://arxiv.org/pdf/2106.08265 |
-| 14 | https://arxiv.org/pdf/2207.09965 |
-| 15 | https://arxiv.org/pdf/1606.04797 |

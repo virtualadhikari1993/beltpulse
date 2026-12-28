@@ -1,6 +1,6 @@
 # Literature review
 
-This review covers the eight papers that bear most directly on BeltPulse-Net. Their PDFs are in [top_papers/](top_papers/).
+This review covers the eight papers that bear most directly on BeltPulse-Net. One-click PDF links for all of them are in [README.md](README.md).
 The other seven papers in this folder are background (ResNet, the Transformer, Dice loss and so on) and are listed in [README.md](README.md).
 
 ## 1. The problem on real belts

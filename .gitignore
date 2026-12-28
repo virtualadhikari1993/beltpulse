@@ -20,7 +20,11 @@ node_modules/
 instructions.txt
 
 # Literature PDFs we may not redistribute: arXiv default licence (arXiv-only distribution) and IEEE copyright.
-# They are linked in literature/README.md instead. CC BY 4.0 papers (01-04) are committed.
+# They are linked in literature/README.md instead. CC BY 4.0 papers (02-04) are committed.
+# 01 is CC BY-NC-ND and our copy was rebuilt from text (a modified copy): link to the PMC original instead.
+literature/01_*
+# top_papers/ was a duplicate of the core PDFs; the README table marks core papers instead.
+literature/top_papers/
 literature/**/05_*.pdf
 literature/**/06_*.pdf
 literature/**/07_*.pdf
