@@ -1,0 +1,495 @@
+// Builds final_submission/BeltPulse_Slides.pptx: the 12-slide deck for the final evaluation.
+// Sections follow the course instructions: motivation, problem statement, dataset, method,
+// results, discussion/learning, future work. Numbers match final_submission/BeltPulse_Report.pdf.
+// Run from the project root:  node final_submission/slides/build.js
+const path = require("path");
+const ROOT = path.resolve(__dirname, "..", "..");
+const NM = path.join(ROOT, "reports", "final_report", "node_modules");
+const pptxgen = require(path.join(NM, "pptxgenjs"));
+const sizeOf = require(path.join(NM, "image-size"));
+const { applyTheme } = require(path.join(ROOT, "reports", "final_report", "apply_theme.js"));
+
+const OUT = path.join(ROOT, "final_submission", "BeltPulse_Slides.pptx");
+const P = (rel) => path.join(ROOT, rel);
+const REPO = "https://github.com/virtualadhikari1993/beltpulse";
+
+// ---------------------------------------------------------------- theme
+const HEX = {
+  ink: "1A2128", charcoal: "232A31", paper: "FFFFFF", mist: "F1F3F4",
+  teal: "0D7A72", rust: "B4541E", amber: "A8650A", slate: "66717C", line: "C6CED5", paleTeal: "E1F1EF", paleRust: "F6E4DA", paleAmber: "F8EEDC",
+};
+const THEME = {
+  name: "BeltPulse Iron",
+  headFontFace: "Cambria",
+  bodyFontFace: "Calibri",
+  colors: {
+    dk1: HEX.ink, lt1: HEX.paper, dk2: HEX.charcoal, lt2: HEX.mist,
+    accent1: HEX.teal, accent2: HEX.rust, accent3: HEX.amber, accent4: HEX.slate, accent5: "3B6E8F", accent6: "8A9A5B",
+    hlink: HEX.teal, folHlink: HEX.slate,
+  },
+};
+
+const pres = new pptxgen();
+pres.layout = "LAYOUT_WIDE"; // 13.333 x 7.5
+pres.title = "BeltPulse-Net: Belt-Aligned Multi-Frame Foreign-Object Detection on Iron-Ore Conveyor Belts";
+pres.author = "Rampukar Adhikari";
+pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
+const C = pres.SchemeColor;
+const SW = 13.333, M = 0.6, CW = SW - 2 * M;
+
+// ---------------------------------------------------------------- layouts
+pres.defineSlideMaster({
+  title: "TITLE_DARK",
+  background: { color: C.text2 },
+  objects: [
+    { placeholder: { options: { name: "title", type: "title", x: M, y: 0.9, w: 7.5, h: 2.0, fontSize: 36, bold: true, color: C.background1, valign: "bottom", fontFace: "Cambria", align: "left" }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: M, y: 3.1, w: 7.3, h: 3.9, fontSize: 18, color: "C9D2D8", valign: "top", align: "left" }, text: "" } },
+  ],
+});
+pres.defineSlideMaster({
+  title: "CLOSING_DARK",
+  background: { color: C.text2 },
+  objects: [
+    { placeholder: { options: { name: "title", type: "title", x: M, y: 0.35, w: CW, h: 0.85, fontSize: 36, bold: true, color: C.background1, valign: "middle", fontFace: "Cambria", align: "left" }, text: "" } },
+  ],
+  slideNumber: { x: SW - 1.1, y: 6.98, w: 0.5, h: 0.3, fontSize: 10, color: "9BA7B1", align: "right" },
+});
+pres.defineSlideMaster({
+  title: "CONTENT",
+  background: { color: C.background1 },
+  margin: [0.5, 0.6, 0.7, 0.6],
+  objects: [
+    { placeholder: { options: { name: "title", type: "title", x: M, y: 0.35, w: CW, h: 0.85, fontSize: 32, bold: true, color: C.text1, valign: "middle", fontFace: "Cambria", align: "left" }, text: "" } },
+    { text: { text: "BeltPulse-Net · Rampukar Adhikari · AI26MTECH12002", options: { x: M, y: 6.98, w: 6, h: 0.3, fontSize: 10, color: HEX.slate } } },
+  ],
+  slideNumber: { x: SW - 1.1, y: 6.98, w: 0.5, h: 0.3, fontSize: 10, color: HEX.slate, align: "right" },
+});
+
+// ---------------------------------------------------------------- helpers
+let sectionName = "";
+function section(title) { sectionName = title; pres.addSection({ title }); }
+function content(title, notes) {
+  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: sectionName });
+  s.addText(title, { placeholder: "title" });
+  if (notes) s.addNotes(notes);
+  return s;
+}
+// place an image inside a box, keeping its aspect ratio
+function img(s, rel, x, y, w, h, opts = {}) {
+  const d = sizeOf(P(rel));
+  const k = Math.min(w / d.width, h / d.height);
+  const pw = d.width * k, ph = d.height * k;
+  const px = opts.align === "l" ? x : x + (w - pw) / 2;
+  const py = opts.valign === "t" ? y : y + (h - ph) / 2;
+  s.addImage({ path: P(rel), x: px, y: py, w: pw, h: ph, altText: opts.alt || "", objectName: opts.name });
+  return { x: px, y: py, w: pw, h: ph };
+}
+function plate(s, x, y, w, h) {
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.08, fill: { color: C.background1 }, line: { color: HEX.line, width: 1 } });
+}
+function card(s, x, y, w, h, fill = C.background2) {
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.1, fill: { color: fill }, line: { type: "none" } });
+}
+// bullet list; items: string or [boldLead, rest]
+function bullets(s, items, x, y, w, h, size = 16, opts = {}) {
+  const runs = [];
+  const col = opts.color || C.text1;
+  items.forEach((it, i) => {
+    const last = i === items.length - 1;
+    const base = { bullet: opts.bullet === false ? false : { indent: 16 }, paraSpaceAfter: opts.gap ?? 8, color: col };
+    if (Array.isArray(it)) {
+      runs.push({ text: it[0] + " ", options: { ...base, bold: true, color: opts.leadColor || col } });
+      runs.push({ text: it[1], options: { breakLine: !last, color: col } });
+    } else runs.push({ text: it, options: { ...base, breakLine: !last } });
+  });
+  s.addText(runs, { x, y, w, h, fontSize: size, valign: "top", margin: 0, isTextBox: true });
+}
+function label(s, text, x, y, w, h, o = {}) {
+  s.addText(text, { x, y, w, h, fontSize: o.size || 14, color: o.color || HEX.ink, bold: !!o.bold, italic: !!o.italic, align: o.align || "left",
+    valign: o.valign || "top", margin: 0, isTextBox: true, fontFace: o.font });
+}
+function stat(s, x, y, w, h, value, caption, color = C.accent1, fill = C.background2, vsize = 36) {
+  card(s, x, y, w, h, fill);
+  s.addText(value, { x: x + 0.25, y: y + 0.12, w: w - 0.5, h: h * 0.5, fontSize: vsize, bold: true, color, fontFace: "Cambria", valign: "bottom", margin: 0, isTextBox: true });
+  s.addText(caption, { x: x + 0.25, y: y + h * 0.5 + 0.18, w: w - 0.5, h: h * 0.5 - 0.25, fontSize: 13, color: C.text1, valign: "top", margin: 0, isTextBox: true });
+}
+// numbered circle: the deck's motif
+function num(s, n, x, y, d = 0.5, color = C.accent1) {
+  s.addShape(pres.shapes.OVAL, { x, y, w: d, h: d, fill: { color }, line: { type: "none" } });
+  s.addText(String(n), { x, y, w: d, h: d, fontSize: 15, bold: true, color: C.background1, align: "center", valign: "middle", margin: 0, isTextBox: true });
+}
+const AX = { catAxisLabelColor: HEX.ink, valAxisLabelColor: HEX.slate, catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt",
+  catAxisLabelFontSize: 12, valAxisLabelFontSize: 10, dataLabelFontFace: "+mn-lt", dataLabelFontSize: 10, dataLabelColor: HEX.ink,
+  valGridLine: { color: "E3E7EA", size: 0.75 }, catGridLine: { style: "none" }, titleFontFace: "+mn-lt", titleFontSize: 13, titleColor: HEX.ink,
+  legendFontFace: "+mn-lt", legendFontSize: 12 };
+function table(s, header, rows, x, y, w, colW, o = {}) {
+  const fs = o.size || 12;
+  const head = header.map((t) => ({ text: t, options: { bold: true, color: C.background1, fill: { color: C.text2 }, fontSize: fs, valign: "middle" } }));
+  const body = rows.map((r, i) => r.map((c, j) => {
+    const hl = o.highlight && o.highlight(i, j);
+    return { text: String(c), options: { fontSize: fs, color: C.text1, bold: !!hl, fill: { color: hl ? HEX.paleTeal : (i % 2 ? "F7F8F9" : "FFFFFF") }, valign: "middle", align: (j === 0 || (o.left || []).includes(j)) ? "left" : "center" } };
+  }));
+  s.addTable([head, ...body], { x, y, w, colW, border: { type: "solid", pt: 0.5, color: HEX.line }, rowH: o.rowH || 0.32, margin: 0.05, fontFace: "Calibri" });
+}
+const TEAL = HEX.teal, LIGHT = "B9C2C9";
+
+// ================================================================= SLIDES (12)
+
+// 1 - title
+section("Title");
+{
+  const s = pres.addSlide({ masterName: "TITLE_DARK", sectionTitle: sectionName });
+  s.addText("BeltPulse-Net: Belt-Aligned Multi-Frame Foreign-Object Detection on Iron-Ore Conveyor Belts", { placeholder: "title" });
+  s.addText([
+    { text: "Using the belt's own motion to see past glare, blur and rolling", options: { breakLine: true, fontSize: 18, italic: true, color: "FFFFFF" } },
+    { text: " ", options: { breakLine: true, fontSize: 14 } },
+    { text: "Rampukar Adhikari", options: { breakLine: true, fontSize: 22, bold: true, color: "FFFFFF" } },
+    { text: "Roll No. AI26MTECH12002", options: { breakLine: true, fontSize: 16, color: "5CC8BD" } },
+    { text: "Indian Institute of Technology Hyderabad", options: { breakLine: true, fontSize: 16 } },
+    { text: " ", options: { breakLine: true, fontSize: 14 } },
+    { text: "github.com/virtualadhikari1993/beltpulse", options: { breakLine: true, fontSize: 14, color: "5CC8BD", hyperlink: { url: REPO, tooltip: "Code, data labels, results and literature" } } },
+    { text: "Term project 2026 · final evaluation", options: { fontSize: 13, color: "9BA7B1" } },
+  ], { placeholder: "body" });
+  const r = img(s, "outputs/04_samples/glare_examples.jpg", 8.4, 1.1, 4.33, 5.0, { alt: "Conveyor frames with glare spots and foreign objects among the ore" });
+  label(s, "Belt frames with glare spots; foreign objects among the ore", r.x, r.y + r.h + 0.12, r.w, 0.4, { size: 11, color: "9BA7B1", italic: true });
+  s.addNotes("BeltPulse-Net detects foreign objects on an iron-ore conveyor belt from one overhead camera. A glare spot or motion blur can hide an object in one frame; the belt's measurable motion lets us line up several frames of the same object and combine them.");
+}
+
+// 2 - motivation
+section("Motivation");
+{
+  const s = content("Motivation: one frame is not enough",
+    "Foreign objects on an ore belt damage equipment and contaminate the product. A camera can spot them, but glare and motion blur hide objects in individual frames. The belt itself offers the fix: it moves predictably, so earlier and later frames show the same object at a known position, while the glare stays with the lamp.");
+  plate(s, M, 1.4, 6.6, 4.1);
+  img(s, "final_submission/slides/figs/motivation_three_views.jpg", M + 0.1, 1.5, 6.4, 1.75, { alt: "Three frames of the belt: a wood stick is clear in t − k and t + k but hidden by glare in t" });
+  ["t − k", "t (glare)", "t + k"].forEach((h, i) => label(s, h, M + 0.1 + i * 2.13, 3.3, 2.13, 0.3, { size: 12, bold: true, align: "center" }));
+  label(s, "Same wood stick in three frames: glare hides it in frame t, but not in t − k or t + k. Below: belt speed per video.", M + 0.25, 3.62, 6.1, 0.5, { size: 12, italic: true });
+  img(s, "docs/report/img/belt_speed.png", M + 0.4, 4.1, 5.8, 1.35, { alt: "Median belt speed per video" });
+  const items = [
+    ["Why it matters", "Wood, plastic, lost tools and wrong ore types (canga, jaspilito) tear belts, jam crushers and contaminate the product."],
+    ["Why it is hard", "Dark, cluttered ore; lamp glare on shiny surfaces; motion blur at speed; objects that roll or rotate."],
+    ["What a single frame cannot do", "If glare covers the object, the frame simply does not contain it: no detector can recover it from that frame alone."],
+    ["What the belt gives us", "A measurable shift (0–48 px per frame, along X only). The object reappears at a predictable place in nearby frames."],
+  ];
+  items.forEach(([h, t], i) => {
+    const y = 1.4 + i * 1.03;
+    num(s, i + 1, 7.5, y + 0.05, 0.45, i === 3 ? C.accent1 : C.accent4);
+    label(s, h, 8.1, y, 4.63, 0.35, { size: 15, bold: true });
+    label(s, t, 8.1, y + 0.36, 4.63, 0.65, { size: 13 });
+  });
+  card(s, M, 5.7, CW, 1.05, HEX.paleTeal);
+  s.addText([
+    { text: "Idea: ", options: { bold: true, color: HEX.ink } },
+    { text: "line the frames up using the belt's own motion, then let the clean views outvote the spoiled one.", options: { color: HEX.ink } },
+  ], { x: M + 0.3, y: 5.75, w: CW - 0.6, h: 0.95, fontSize: 18, valign: "middle", margin: 0, isTextBox: true });
+}
+
+// 3 - prior work
+{
+  const s = content("Prior work and the gap",
+    "Belt detectors from coal mining work one frame at a time. Video detectors combine frames but must learn motion. On a belt, motion is close to a known rigid shift, which no belt-inspection work we found has used.");
+  const cols = [
+    ["Belt foreign-object detection", C.accent4, [
+      ["Luo 2023:", "lighter YOLOv5 for coal-mine belts"],
+      ["Fan 2024:", "YOLOv5s for objects buried in coal or dust"],
+      ["Chen 2022:", "YOLOv4 in low light, GridMask occlusion"],
+      ["Jin 2026:", "unsupervised anomaly maps on coal belts"],
+    ], "All single-frame: occlusion is handled within one image."],
+    ["Video object detection", C.accent4, [
+      ["FGFA 2017:", "warp neighbour features by optical flow, average"],
+      ["STSN 2018:", "learn where to sample in nearby frames"],
+      ["SELSA 2019:", "fuse proposals by similarity across the video"],
+      ["Non-local 2018, Transformer 2017:", "attention machinery"],
+    ], "Combine frames, but must learn or estimate motion."],
+    ["Tools we build on", C.accent4, [
+      ["Ren 2010:", "sub-pixel phase correlation, robust to noise"],
+      ["ResNet 2016:", "frozen ImageNet backbone"],
+      ["PatchCore 2022:", "frozen ResNet patches for industrial anomalies"],
+      ["M2-Net 2022, V-Net 2016:", "glare removal; Dice loss"],
+    ], "We work around glare with other frames instead of removing it."],
+  ];
+  cols.forEach(([h, col, items, foot], i) => {
+    const x = M + i * 4.13, w = 3.87;
+    card(s, x, 1.4, w, 3.85);
+    label(s, h, x + 0.25, 1.55, w - 0.5, 0.4, { size: 16, bold: true });
+    bullets(s, items, x + 0.25, 2.05, w - 0.5, 2.3, 13, { gap: 7 });
+    label(s, foot, x + 0.25, 4.45, w - 0.5, 0.7, { size: 13, italic: true, color: HEX.teal });
+  });
+  card(s, M, 5.45, CW, 1.3, HEX.paleTeal);
+  s.addText([
+    { text: "Gap: ", options: { bold: true, color: HEX.ink } },
+    { text: "no conveyor-belt work fuses several frames, and none uses the belt's measurable motion to align them. On a belt the alignment that FGFA and STSN learn can be computed by physics, leaving the network only one decision: which views to trust.", options: { color: HEX.ink } },
+  ], { x: M + 0.3, y: 5.5, w: CW - 0.6, h: 1.2, fontSize: 16, valign: "middle", margin: 0, isTextBox: true });
+}
+
+// 4 - problem statement
+section("Problem statement");
+{
+  const s = content("Problem statement and specific goals",
+    "Input: the target frame plus 2 or 7 neighbours. Output: an impurity score for every 16-pixel square of the halved frame (a 22 by 40 grid). Four goals: glare and blur, rolling, measuring what alignment and attention add, and speed.");
+  plate(s, M, 1.4, 6.3, 3.0);
+  img(s, "docs/report/img/sample.png", M + 0.1, 1.5, 6.1, 2.8, { alt: "Camera frame to model input to features to one training sample with answer grid" });
+  card(s, M, 4.6, 6.3, 2.15);
+  bullets(s, [
+    ["Input:", "frame t of an overhead belt video + V − 1 neighbours (V = 3 or 8)."],
+    ["Output:", "impurity score per square of a 22 × 40 grid (16-px squares on a 352 × 640 frame)."],
+    ["Targets:", "wood, plastic, tools, canga, jaspilito among hematite."],
+  ], M + 0.25, 4.8, 5.8, 1.85, 14, { gap: 8 });
+  const goals = [
+    ["G1  Glare and blur", "Detect objects when the target frame is spoiled by glare or motion blur."],
+    ["G2  Rolling", "Cope with objects that roll, so they don't move exactly with the belt."],
+    ["G3  What helps, and why", "Measure physics alignment and learned cross-frame attention against fixed-rule fusion and voting."],
+    ["G4  Speed", "Fast enough for a live belt filmed at 120 fps."],
+  ];
+  goals.forEach(([h, t], i) => {
+    const y = 1.4 + i * 1.36;
+    card(s, 7.15, y, 5.58, 1.22);
+    num(s, i + 1, 7.35, y + 0.15, 0.45);
+    label(s, h, 7.95, y + 0.14, 4.6, 0.4, { size: 16, bold: true, valign: "middle" });
+    label(s, t, 7.95, y + 0.58, 4.6, 0.6, { size: 13 });
+  });
+}
+
+// 5 - dataset
+section("Dataset");
+{
+  const s = content("Dataset: 19 belt videos, location labels built from scratch",
+    "Public Mendeley dataset, CC BY 4.0. Frames are flagged as containing an object, but object positions are not given, so we built square-level labels in four steps. The split is by video, so test videos are never seen in training.");
+  stat(s, M, 1.4, 2.85, 1.2, "19", "videos, 1280 × 720, 120 fps");
+  stat(s, M + 3.09, 1.4, 2.85, 1.2, "26,460", "frames in total");
+  stat(s, M + 6.18, 1.4, 2.85, 1.2, "2,990", "frames flagged 'has object'");
+  stat(s, M + 9.27, 1.4, 2.86, 1.2, "0", "object locations provided", C.accent2, HEX.paleRust);
+  table(s, ["split (by video)", "videos", "3-view samples", "8-view samples"], [
+    ["train", "11 videos: iron_ore 1/2/5/6, 7_wood 1/2, canga2, jaspilito 1/3, things 1/2", "2,716", "2,644"],
+    ["validation", "canga, jaspilito_2, iron_ore_3", "470", "458"],
+    ["test (never seen)", "7_wood_3, canga3, jaspilito_4 (real glare + rolling), things_3, iron_ore_4 (ore only)", "508", "490"],
+  ], M, 2.8, CW, [2.0, 6.53, 1.8, 1.8], { size: 12, rowH: 0.34, left: [1] });
+  label(s, "Labels: LLM keyframes, belt physics, rolling correction, human review", M, 4.3, CW, 0.35, { size: 15, bold: true });
+  const steps = [
+    ["LLM keyframes", "An LLM drew boxes on 67 keyframes shown as contact sheets."],
+    ["Belt physics", "Boxes copied to 2,858 more frames by the measured belt shift."],
+    ["Rolling correction", "Two-keyframe blending + 24 more keyframes where objects roll: flagged intervals 14 → 7."],
+    ["Human review", "Every label checked and corrected by hand: 2,949 frames, 3,355 boxes."],
+  ];
+  steps.forEach(([h, t], i) => {
+    const x = M + i * 3.09, y = 4.75, w = 2.85;
+    card(s, x, y, w, 2.0);
+    num(s, i + 1, x + 0.2, y + 0.2, 0.45, i === 1 ? C.accent3 : (i === 3 ? C.accent2 : C.accent1));
+    label(s, h, x + 0.8, y + 0.2, w - 0.95, 0.45, { size: 14, bold: true, valign: "middle" });
+    label(s, t, x + 0.2, y + 0.8, w - 0.4, 1.15, { size: 13 });
+  });
+}
+
+// 6 - method: pipeline
+section("Methodology");
+{
+  const s = content("Approach: measure the belt, align the views, fuse",
+    "Amber boxes are fixed physics or rules, grey are data or the frozen network, teal is trained. Phase correlation gives the belt shift, used both to copy labels and to align views. Synthetic glare is painted on training views and on the target view of half the test samples.");
+  plate(s, M, 1.4, CW, 3.75);
+  img(s, "docs/report/img/pipeline.png", M + 0.15, 1.47, CW - 0.3, 3.6, { alt: "Pipeline: raw frames, belt motion, labels, samples, frozen ResNet features, training, evaluation, attention analysis, impurity map" });
+  const cards = [
+    ["1  Belt motion", "Phase correlation between consecutive frames: shift along X only, 0–48 px per frame. Sum of shifts = offset between any two frames."],
+    ["2  Aligned samples", "3 views (t − k, t, t + k) or 8 views (t − 3k … t + 4k); k = smallest gap with ≥ 96 px of belt motion. Synthetic glare on random views."],
+    ["3  Fuse and score", "Frozen ResNet-18 features → 269k-parameter network → impurity score for each of the 880 squares."],
+  ];
+  cards.forEach(([h, t], i) => {
+    const x = M + i * 4.13, w = 3.87;
+    card(s, x, 5.3, w, 1.45);
+    label(s, h, x + 0.2, 5.4, w - 0.4, 0.35, { size: 15, bold: true });
+    label(s, t, x + 0.2, 5.77, w - 0.4, 0.95, { size: 12 });
+  });
+}
+
+// 7 - method: network, alignment, attention
+{
+  const s = content("Model: belt alignment + cross-frame attention",
+    "All six models share the same 269k-parameter network, loss and schedule; only the fusion differs. Alignment slides each view by the belt shift, with no parameters. Cross-frame attention lets each square weigh the views; a glared view should get a low weight. The trust figure uses illustrative numbers.");
+  plate(s, M, 1.4, 7.45, 2.15);
+  img(s, "docs/report/img/model.png", M + 0.1, 1.47, 7.25, 2.0, { alt: "Network: bottleneck, belt alignment, fixed fusion or cross-frame attention, spatial attention, head" });
+  plate(s, M, 3.7, 7.45, 2.35);
+  img(s, "docs/report/img/trust.png", M + 0.1, 3.77, 7.25, 2.2, { alt: "Cross-frame attention: match scores 4.0, 0.0 and 3.6 give weights 0.59, 0.01 and 0.40" });
+  label(s, "Top: network. Bottom: attention gives each view a trust weight; the glared view gets almost none (illustration).", M, 6.15, 7.45, 0.6, { size: 12, italic: true, color: HEX.slate });
+  table(s, ["model", "how the views are combined"], [
+    ["single", "target frame only (reference)"],
+    ["avg", "aligned feature average"],
+    ["median", "aligned feature median"],
+    ["glareskip", "average, skip washed-out views"],
+    ["noalign", "attention, no belt alignment"],
+    ["beltpulse", "attention with belt alignment"],
+    ["votes", "single on each view: OR / majority / mean"],
+  ], 8.3, 1.4, 4.43, [1.2, 3.23], { size: 12, rowH: 0.31, left: [1] });
+  card(s, 8.3, 4.05, 4.43, 2.7);
+  label(s, "Training", 8.5, 4.15, 4.0, 0.35, { size: 15, bold: true });
+  bullets(s, [
+    "Loss: weighted BCE (object × 5) + Dice",
+    "AdamW, lr 5e-4, cosine schedule, 30 epochs; best validation IoU kept",
+    "Laptop RTX 3050: 94 min (3 views), 6.2 h (8 views) for all six models",
+    "3 seeds for avg and beltpulse (3 views)",
+  ], 8.5, 4.55, 4.05, 2.15, 13, { gap: 5 });
+}
+
+// 8 - results 1
+section("Results");
+{
+  const s = content("Result 1: every multi-view model beats the single frame",
+    "Test set: five videos never seen in training. Object IoU is the overlap of predicted and true object squares, pooled over all test samples. The 3-view values for feature average and attention are three-seed means. Votes catch up with 8 views because one glared view is outvoted seven to one.");
+  const labels = ["single frame", "single + mean vote", "median", "glareskip", "noalign", "cross-frame attention", "feature average"];
+  s.addChart(pres.charts.BAR, [
+    { name: "3 views", labels, values: [0.583, 0.620, 0.621, 0.630, 0.615, 0.626, 0.620] },
+    { name: "8 views", labels, values: [0.622, 0.671, 0.647, 0.640, 0.626, 0.666, 0.682] },
+  ], {
+    x: M, y: 1.4, w: 8.0, h: 5.4, barDir: "col", barGrouping: "clustered", chartColors: [LIGHT, TEAL], showValue: true, dataLabelPosition: "outEnd",
+    dataLabelFormatCode: "0.000", valAxisMinVal: 0.5, valAxisMaxVal: 0.72, valAxisMajorUnit: 0.05, valAxisLabelFormatCode: "0.00",
+    showLegend: true, legendPos: "t", showTitle: true, title: "Test object IoU, 3 views vs 8 views", barGapWidthPct: 60, ...AX, catAxisLabelFontSize: 11,
+  });
+  stat(s, 8.85, 1.4, 3.88, 1.6, "0.682", "best test IoU (8 views, feature average) vs 0.622 for one frame");
+  stat(s, 8.85, 3.15, 3.88, 1.6, "0.81 → 0.88", "recall under glare: single frame → feature average (8 views)", C.accent1, C.background2, 30);
+  bullets(s, [
+    "More views help every multi-view model; with 8 views, voting catches up (mean vote 0.671).",
+    "3-view bars for feature average and attention are 3-seed means (see Result 3).",
+  ], 8.85, 5.0, 3.88, 1.75, 14, { gap: 8 });
+}
+
+// 9 - results 2
+{
+  const s = content("Result 2: alignment matters, and real glare is handled",
+    "The only difference between noalign and beltpulse is the physics shift. jaspilito_4 is the only test video with real glare, strong blur and two rolling intervals. The 7 by 7 search window lets attention follow objects that drift off the belt path. The fixed whiteness rule of glareskip fails on real glare.");
+  img(s, "outputs/07_eval/full_T8w7/examples_03.jpg", M, 1.4, CW, 1.15, { alt: "Example under glare, 8 views" });
+  ["view t − 3k (glare)", "view t (glare)", "view t + 4k", "truth", "single frame", "cross-frame attention"].forEach((h, i) =>
+    label(s, h, M + i * 2.02, 2.62, 2.0, 0.3, { size: 12, bold: true, align: "center" }));
+  stat(s, M, 3.15, 3.88, 1.55, "+0.04", "IoU from belt alignment (8 views: 0.666 vs 0.626 without it)");
+  stat(s, M, 4.9, 3.88, 1.85, "+0.12", "on canga3: 0.726 vs 0.607 IoU, and about 1,500 vs 3,800 false-alarm squares");
+  table(s, ["jaspilito_4 (8 views)", "IoU"], [
+    ["single frame", "0.705"],
+    ["single + mean vote", "0.756"],
+    ["feature average", "0.747"],
+    ["cross-frame attention", "0.751"],
+    ["median", "0.730"],
+    ["glareskip (fixed rule)", "0.538"],
+  ], 4.75, 3.15, 3.6, [2.6, 1.0], { size: 13, rowH: 0.42, highlight: (i) => i === 3 });
+  card(s, 8.6, 3.15, 4.13, 3.6, HEX.paleTeal);
+  label(s, "Real glare, blur and rolling", 8.8, 3.3, 3.8, 0.4, { size: 15, bold: true });
+  bullets(s, [
+    "Aligned fusion reaches 0.73–0.75 IoU on the hardest video (single frame 0.705).",
+    "3 views: +0.11 (0.628 → 0.735, median).",
+    "The 7 × 7 window follows objects that roll off the belt path.",
+    "A hand-made 'skip white views' rule drops views that still show the object; learned fusion does not.",
+  ], 8.8, 3.8, 3.75, 2.9, 13, { gap: 6 });
+}
+
+// 10 - results 3
+{
+  const s = content("Result 3: attention ≈ averaging, 3× steadier",
+    "Same data and settings, three random seeds. Averaging swings by about 0.06 between seeds; attention stays within about 0.02. Attention weights: equal trust would be one third with 3 views and one eighth with 8 views. No glare label was ever given.");
+  s.addChart(pres.charts.BAR, [
+    { name: "feature average (sd 0.033)", labels: ["seed 0", "seed 1", "seed 2", "mean"], values: [0.658, 0.599, 0.604, 0.620] },
+    { name: "cross-frame attention (sd 0.011)", labels: ["seed 0", "seed 1", "seed 2", "mean"], values: [0.635, 0.629, 0.614, 0.626] },
+  ], {
+    x: M, y: 1.4, w: 6.0, h: 4.0, barDir: "col", barGrouping: "clustered", chartColors: [LIGHT, TEAL], showValue: true, dataLabelPosition: "outEnd",
+    dataLabelFormatCode: "0.000", valAxisMinVal: 0.55, valAxisMaxVal: 0.68, valAxisMajorUnit: 0.02, valAxisLabelFormatCode: "0.00", barGapWidthPct: 60,
+    showLegend: true, legendPos: "t", showTitle: true, title: "Test IoU by training seed (3 views)", ...AX,
+  });
+  s.addChart(pres.charts.BAR, [
+    { name: "glared view", labels: ["3 views, seed 0", "3 views, seed 1", "8 views"], values: [0.160, 0.126, 0.088] },
+    { name: "clean view", labels: ["3 views, seed 0", "3 views, seed 1", "8 views"], values: [0.340, 0.342, 0.128] },
+  ], {
+    x: 6.75, y: 1.4, w: 5.98, h: 4.0, barDir: "col", barGrouping: "clustered", chartColors: [HEX.rust, TEAL], showValue: true, dataLabelPosition: "outEnd",
+    dataLabelFormatCode: "0.000", valAxisMinVal: 0, valAxisMaxVal: 0.4, valAxisMajorUnit: 0.1, valAxisLabelFormatCode: "0.0", showLegend: true, legendPos: "t",
+    showTitle: true, title: "Average attention weight per view (object squares)", barGapWidthPct: 70, ...AX,
+  });
+  bullets(s, [
+    ["Same accuracy:", "0.626 vs 0.620 mean IoU over 3 seeds; the gap is far inside the seed-to-seed spread."],
+    ["3× more stable:", "sd 0.011 vs 0.033, and fewer false alarms on most test videos."],
+    ["Learned to distrust glare without a glare label:", "a glared view gets about half the weight of a clean one. Speed: ≈ 7 ms per frame (140–158 fps)."],
+  ], M, 5.6, CW, 1.2, 14, { gap: 5 });
+}
+
+// 11 - discussion and learning
+section("Discussion and learning");
+{
+  const s = content("Discussion and what I learned",
+    "Interpretation: on a belt, motion is known physics, and using it is cheaper and more reliable than learning it. Limitations are listed honestly. The six learning points are the main take-aways from the project.");
+  card(s, M, 1.4, 4.6, 5.35);
+  label(s, "Interpretation", M + 0.25, 1.55, 4.1, 0.35, { size: 16, bold: true });
+  bullets(s, [
+    "Physics alignment is free and decides whether fusion helps (beltpulse) or hurts (noalign).",
+    "Once aligned, a plain average is a very strong rule.",
+    "Attention earns its place by stability, fewer false alarms and a readable trust weight.",
+  ], M + 0.25, 1.95, 4.1, 2.2, 13, { gap: 6 });
+  label(s, "Limitations", M + 0.25, 3.75, 4.1, 0.35, { size: 16, bold: true, color: HEX.rust });
+  bullets(s, [
+    "LLM boxes ±30–50 px (human-corrected)",
+    "8-view run is one seed",
+    "Most glare is synthetic (jaspilito_4 is real)",
+    "Validation IoU ≈ 0.75 vs test ≈ 0.65",
+    "Future views add ≈ 4k frames of latency",
+  ], M + 0.25, 4.15, 4.1, 2.4, 13, { gap: 4 });
+  const learn = [
+    ["Domain physics is a strong prior", "A parameter-free shift did what flow networks learn."],
+    ["Run simple baselines fairly", "Same network and budget for all six models made averaging vs attention a fair test."],
+    ["One seed can mislead", "At seed 0 averaging led by 0.023; over 3 seeds they tie."],
+    ["Labels can be built", "LLM + physics + human review gave 3,355 boxes; physics alone fails where objects roll."],
+    ["Split by video, keep a hard case", "Exposed the glareskip failure and the validation–test gap."],
+    ["Combine features, not decisions", "Feature fusion beat every vote with 3 views; votes catch up with 8."],
+  ];
+  label(s, "What I learned", 5.45, 1.4, 7.28, 0.35, { size: 16, bold: true });
+  learn.forEach(([h, t], i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = 5.45 + col * 3.7, y = 1.85 + row * 1.65, w = 3.58, ch = 1.5;
+    card(s, x, y, w, ch, HEX.paleTeal);
+    num(s, i + 1, x + 0.18, y + 0.18, 0.42);
+    label(s, h, x + 0.72, y + 0.14, w - 0.85, 0.5, { size: 14, bold: true, valign: "middle" });
+    label(s, t, x + 0.2, y + 0.72, w - 0.4, 0.75, { size: 12 });
+  });
+}
+
+// 12 - conclusion and future work
+section("Future work");
+{
+  const s = pres.addSlide({ masterName: "CLOSING_DARK", sectionTitle: sectionName });
+  s.addText("Conclusion and future work", { placeholder: "title" });
+  s.addNotes("Conclusion: the belt's own motion lets us align frames so glare, blur and rolling no longer hide objects; every multi-view model beats the single frame. Future work: a causal past-frames-only version, a rolling score, more seeds, stronger backbones, a spatial-transformer ablation, threshold tuning and real plant video. All materials are linked from the repository.");
+  const items = [
+    ["0.682 vs 0.622", "Multi-view beats one frame", "Every trained multi-view model wins; recall under glare 0.88 vs 0.81."],
+    ["+0.04 / +0.12", "Belt alignment works", "Overall (8 views) / on canga3, at no training cost."],
+    ["≈ and 3×", "Attention: same accuracy, steadier", "0.626 vs 0.620, seed spread 0.011 vs 0.033, readable trust weights."],
+    ["≈ 7 ms", "Real-time", "per frame on a laptop RTX 3050 (140–158 fps)."],
+  ];
+  items.forEach(([big, head, text], i) => {
+    const x = M + i * 3.09, y = 1.4, w = 2.85, ch = 2.35;
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h: ch, rectRadius: 0.1, fill: { color: "2F3943" }, line: { type: "none" } });
+    s.addText(big, { x: x + 0.22, y: y + 0.15, w: w - 0.44, h: 0.65, fontSize: 24, bold: true, color: "5CC8BD", fontFace: "Cambria", valign: "middle", margin: 0, isTextBox: true });
+    s.addText(head, { x: x + 0.22, y: y + 0.85, w: w - 0.44, h: 0.6, fontSize: 15, bold: true, color: "FFFFFF", valign: "top", margin: 0, isTextBox: true });
+    s.addText(text, { x: x + 0.22, y: y + 1.45, w: w - 0.44, h: 0.85, fontSize: 13, color: "C9D2D8", valign: "top", margin: 0, isTextBox: true });
+  });
+  s.addText("Future work", { x: M, y: 4.0, w: 7.0, h: 0.4, fontSize: 18, bold: true, color: "FFFFFF", margin: 0, isTextBox: true });
+  bullets(s, [
+    ["Live use:", "causal version using past frames only (no latency)."],
+    ["Rolling:", "separate score for rolling intervals; more 8-view seeds."],
+    ["Stronger features:", "DINOv2 instead of frozen ResNet-18."],
+    ["Ablation:", "train without the spatial transformer (59 % of parameters)."],
+    ["Deployment:", "tune the threshold for a target recall; test on real plant video."],
+  ], M, 4.45, 7.0, 2.35, 14, { gap: 5, color: "C9D2D8", leadColor: "FFFFFF" });
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 7.95, y: 4.0, w: 4.78, h: 2.8, rectRadius: 0.1, fill: { color: "2F3943" }, line: { type: "none" } });
+  s.addText("All materials (view access)", { x: 8.2, y: 4.12, w: 4.3, h: 0.4, fontSize: 16, bold: true, color: "FFFFFF", margin: 0, isTextBox: true });
+  const links = [
+    ["Code", REPO + "/tree/main/src"],
+    ["Results", REPO + "/tree/main/outputs"],
+    ["Trained weights", REPO + "/tree/main/data/models"],
+    ["Literature (one-click PDFs)", REPO + "/tree/main/literature"],
+    ["Dataset", "https://data.mendeley.com/datasets/s25x2bnshz/1"],
+    ["Report (PDF)", REPO + "/blob/main/final_submission/BeltPulse_Report.pdf"],
+  ];
+  const runs = [];
+  links.forEach(([t, u], i) => {
+    runs.push({ text: t, options: { hyperlink: { url: u, tooltip: u }, color: "5CC8BD", bold: true, breakLine: i < links.length - 1, paraSpaceAfter: 5 } });
+  });
+  s.addText(runs, { x: 8.2, y: 4.55, w: 4.3, h: 1.85, fontSize: 14, valign: "top", margin: 0, isTextBox: true });
+  s.addText("github.com/virtualadhikari1993/beltpulse", { x: 8.2, y: 6.42, w: 4.3, h: 0.3, fontSize: 13, color: "C9D2D8", margin: 0, isTextBox: true, hyperlink: { url: REPO, tooltip: REPO } });
+}
+
+(async () => {
+  await pres.writeFile({ fileName: OUT });
+  await applyTheme(OUT, THEME);
+  console.log("written", OUT);
+})();

@@ -5,7 +5,8 @@
 | File | What it is |
 |---|---|
 | [BeltPulse_Report.pdf](BeltPulse_Report.pdf) | Final report: IEEE conference format, 6 pages |
-| BeltPulse_Slides.pptx | Slides, at most 12 (in progress) |
+| [BeltPulse_Slides.pptx](BeltPulse_Slides.pptx) | Slides: 12, one section each for motivation, prior work, problem, dataset, method (2), results (3), discussion and learning, conclusion and future work |
+| [BeltPulse_Slides.pdf](BeltPulse_Slides.pdf) | PDF copy of the slides, easy to view on GitHub |
 | [paper/](paper/) | LaTeX source of the report (`main.tex`) and its figures |
 | [slides/](slides/) | Source of the slide deck |
 
@@ -18,7 +19,13 @@
 | Code | https://github.com/virtualadhikari1993/beltpulse/tree/main/src |
 | Results | https://github.com/virtualadhikari1993/beltpulse/tree/main/outputs (all results) · https://github.com/virtualadhikari1993/beltpulse/tree/main/data/models (trained weights) |
 
-## Rebuild the report
+## Rebuild
+
+```powershell
+node final_submission\slides\build.js   # slides (from the project root; uses reports/final_report/node_modules)
+```
+
+Report:
 
 ```powershell
 cd final_submission\paper
