@@ -21,3 +21,24 @@ An external review of the 7-page report and 12-slide deck (2026-12-28) found the
 Not done: moving implementation details into a configuration table. The reviewer suggested it only if space was needed; the report is at the 7-page limit but fits.
 
 Result: report 7 pages (limit 4–7), deck still 12 slides. New idea for later: E20 in `docs/extensions.md`.
+
+## Second external review (2026-12-28): checked claim by claim
+
+Each claim was checked against `main.tex`, `build.js`, `outputs/07_eval/*/metrics.md` and the sample files before anything was changed.
+
+**Not real (no change):**
+- "Recall under glare 0.64 → 0.85 contradicts Table III (0.813 / 0.868)": 0.813 and 0.868 are the AP column; Rg is 0.637 → 0.850, as the text says. The abstract and slide 8 quote 0.81 → 0.88 *for 8 views*, which matches.
+- "Fig. 5 / slide 8 show avg 0.620, Table III 0.658": intended. Table III is seed 0; the figure caption says its 3-view avg/attention bars are three-seed means.
+- "Training-time typo", "Table III header misaligned", "references [13]/[14] merged": artefacts of the reviewer's PDF text extraction; the source and the LaTeX log are clean.
+
+**Real, fixed:**
+
+| # | Issue | Report | Slides |
+|---|---|---|---|
+| 1 | 3-view `jaspilito_4` number 0.628 not in any table | Sec. III-D: "(seed 0) … 0.628 for the single frame; these 3-view per-video numbers are in the repository results" | Slide 9: "3 views (seed 0): … vs 0.628 for one frame" |
+| 2 | Ore-only false alarms include synthetic glare (8 views: 108 of 173 target views glared, 2.75 glared views per sample; 3 views: 98 of 185), never stated | Table V caption and Sec. III-F say so | Slide 11 limitation: "most glare is synthetic, also on the ore-only video (false alarms include glare spots)" |
+| 3 | No reason given for leaving out learned-flow fusion (FGFA, STSN) | New limitation (viii); old (viii) is now (ix) | — |
+
+**Already covered:** label/alignment circularity (limitation vii), the "illustrative numbers" note on slide 6, the 65 % synthetic test-glare share (Sec. II-F). Per-class and rolling-interval scores remain future work.
+
+Result: report still 7 pages, deck still 12 slides.

@@ -261,7 +261,7 @@ model & seed 0 & seed 1 & seed 2 & mean $\pm$ sd \\
 \end{table}
 
 \subsection{Real glare, motion blur and rolling (G1, G2)}
-\texttt{jaspilito\_4} has real glare, strong blur and two rolling intervals; about half of its test samples also carry synthetic glare. With 8 views, \texttt{avg}, \texttt{median} and \texttt{beltpulse} reach 0.73--0.75 IoU against 0.705 for the single frame (Table~\ref{tab:video}). The mean vote does as well (0.756), so on this video the gain comes from aligning several views rather than from learned weights. With 3 views the trained fusion models reach 0.70--0.74 against 0.628 (best: \texttt{median}, 0.735). The alignment search window and the label corrections accommodate moderate object motion relative to the belt, and the larger $7\times7$ window may help attention follow objects that drift off the belt path. Performance on this video, which contains rolling intervals, is encouraging, but rolling-specific detection accuracy has not been evaluated separately. The fixed whiteness rule of \texttt{glareskip} breaks down here with 8 views (0.538, against 0.716 with 3 views): with several glared views per sample, it drops views that still show the object. Fig.~\ref{fig:example} shows a typical synthetic-glare case: the single-frame model marks much of the glare blob as an object, the multi-view model far less.
+\texttt{jaspilito\_4} has real glare, strong blur and two rolling intervals; about half of its test samples also carry synthetic glare. With 8 views, \texttt{avg}, \texttt{median} and \texttt{beltpulse} reach 0.73--0.75 IoU against 0.705 for the single frame (Table~\ref{tab:video}). The mean vote does as well (0.756), so on this video the gain comes from aligning several views rather than from learned weights. With 3 views (seed~0) the trained fusion models reach 0.70--0.74 against 0.628 for the single frame (best: \texttt{median}, 0.735); these 3-view per-video numbers are in the repository results, not in Table~\ref{tab:video}. The alignment search window and the label corrections accommodate moderate object motion relative to the belt, and the larger $7\times7$ window may help attention follow objects that drift off the belt path. Performance on this video, which contains rolling intervals, is encouraging, but rolling-specific detection accuracy has not been evaluated separately. The fixed whiteness rule of \texttt{glareskip} breaks down here with 8 views (0.538, against 0.716 with 3 views): with several glared views per sample, it drops views that still show the object. Fig.~\ref{fig:example} shows a typical synthetic-glare case: the single-frame model marks much of the glare blob as an object, the multi-view model far less.
 
 \begin{figure*}[t]
 \centering
@@ -271,7 +271,7 @@ model & seed 0 & seed 1 & seed 2 & mean $\pm$ sd \\
 \end{figure*}
 
 \begin{table}[t]
-\caption{Per test video, 8 views: object IoU, and false-alarm squares on the ore-only video iron\_ore\_4 (of about 152,200 scored squares)}
+\caption{Per test video, 8 views: object IoU, and false-alarm squares on the ore-only video iron\_ore\_4 (of about 152,200 scored squares; its samples carry synthetic glare like the others)}
 \label{tab:video}
 \centering
 \setlength{\tabcolsep}{3.2pt}
@@ -301,7 +301,7 @@ At every object square where some view is glared, we compare the weight of the g
 \end{figure}
 
 \subsection{False alarms, speed and latency (G4)}
-False alarms stay low. Even the highest count on the ore-only video, 518 squares for \texttt{beltpulse} with 8 views, is 0.3\% of the squares scored. On the laptop RTX~3050, the frozen backbone plus the 3-view model take about 10\,ms per frame (97--102 frames per second of inference throughput, float32 or float16), and with the 8-view model 15--18\,ms (55--68\,fps). Neither keeps up with every frame of the 120\,fps camera, but the 3-view model can process a 60\,fps stream of every second frame, and the 8-view model nearly can. This loses little, since at 48\,px per frame an object stays in view for at least 27 frames. Throughput is not latency: the symmetric window needs the future frame $t+k$ (3 views) or $t+4k$ (8 views), so a prediction for frame $t$ waits up to 12 or 48 frames (0.1 or 0.4\,s) on a slow belt. End-to-end performance also depends on phase correlation and frame decoding, which these timings exclude.
+False alarms stay low. The ore-only video gets synthetic glare like the object videos, placed at random since there is no object (8 views: 108 of 173 target views glared, 2.75 glared views per sample), so its false alarms count glare spots as well as ore texture. Even the highest count on the ore-only video, 518 squares for \texttt{beltpulse} with 8 views, is 0.3\% of the squares scored. On the laptop RTX~3050, the frozen backbone plus the 3-view model take about 10\,ms per frame (97--102 frames per second of inference throughput, float32 or float16), and with the 8-view model 15--18\,ms (55--68\,fps). Neither keeps up with every frame of the 120\,fps camera, but the 3-view model can process a 60\,fps stream of every second frame, and the 8-view model nearly can. This loses little, since at 48\,px per frame an object stays in view for at least 27 frames. Throughput is not latency: the symmetric window needs the future frame $t+k$ (3 views) or $t+4k$ (8 views), so a prediction for frame $t$ waits up to 12 or 48 frames (0.1 or 0.4\,s) on a slow belt. End-to-end performance also depends on phase correlation and frame decoding, which these timings exclude.
 
 %% ======================================================================
 \section{Discussion}
@@ -317,7 +317,8 @@ On this dataset, the results answer the research question positively. In this co
 (v)~Counting objects from connected regions is weak (1.63 regions per single object), so the output is an impurity map rather than an object count.
 (vi)~Using future views adds $k$ (3 views) or $4k$ (8 views) frames of look-ahead latency in live use.
 (vii)~The same phase-correlation belt shift is used both to copy labels and to align features, so annotation errors may be correlated with the alignment. This could favour belt-aligned models, particularly in intervals where objects move independently of the belt. An independently annotated subset would help quantify this effect.
-(viii)~On a nearly stopped belt ($k$ capped at 12) the views barely differ, so synthetic glare on only one of them is unrealistic.
+(viii)~Learned-flow fusion (FGFA, STSN) is not compared: it needs a trainable motion network and end-to-end training, beyond our 4\,GB laptop budget, and our question is whether the measured shift makes learned motion unnecessary on a belt.
+(ix)~On a nearly stopped belt ($k$ capped at 12) the views barely differ, so synthetic glare on only one of them is unrealistic.
 
 \subsection{What I learned}
 \begin{itemize}

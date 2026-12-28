@@ -384,7 +384,7 @@ section("Results");
   label(s, "Real glare, blur and rolling", 8.8, 3.3, 3.8, 0.4, { size: 15, bold: true });
   bullets(s, [
     "Aligned fusion: 0.73–0.75 IoU on the hardest video (single frame 0.705); the mean vote does as well (0.756).",
-    "3 views: trained fusion 0.70–0.74 vs 0.628.",
+    "3 views (seed 0): trained fusion 0.70–0.74 vs 0.628 for one frame.",
     "Half the samples also carry synthetic glare. Rolling-specific accuracy is not yet scored separately.",
     "The 'skip white views' rule (glareskip) breaks down with 8 views: 0.538 (0.716 with 3 views).",
   ], 8.8, 3.8, 3.75, 2.9, 13, { gap: 6 });
@@ -433,7 +433,7 @@ section("Discussion and learning");
   bullets(s, [
     "Labels are copied with the same belt shift the models align with: possible bias toward aligned models",
     "LLM boxes ±30–50 px (visual estimate, reviewed by eye)",
-    "8-view run is one seed; most glare is synthetic",
+    "8-view run is one seed; most glare is synthetic, also on the ore-only video (false alarms include glare spots)",
     "Future views add k (3 views) or 4k (8 views) frames of look-ahead latency",
   ], M + 0.25, 4.15, 4.1, 2.5, 12, { gap: 4 });
   const learn = [
