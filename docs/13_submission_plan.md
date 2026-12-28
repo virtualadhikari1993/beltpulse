@@ -7,7 +7,7 @@ Source: `instructions.txt` and the `HealthCom2024.zip` template (IEEE conference
 | Form field | What we give | Status |
 |---|---|---|
 | Final title | "BeltPulse-Net: Belt-Aligned Multi-Frame Foreign-Object Detection on Iron-Ore Conveyor Belts" | fixed |
-| Link: downloaded literature | `literature/` on GitHub: CC BY PDFs (01–04) committed; arXiv and IEEE papers linked only (licence) | done |
+| Link: downloaded literature | Google Drive folder (https://drive.google.com/drive/folders/1qKQjC6lns9W2oE3kEQQw-povBJxNtSt7); also `literature/` on GitHub (CC BY PDFs committed, others linked) | done |
 | Link: dataset | Mendeley DOI (raw, 6 GB, CC BY 4.0) + our labels/metadata (`data/meta`, `data/labels`, `data/samples`) | labels in git |
 | Link: code | GitHub repo `virtualadhikari1993/beltpulse` (`src/`, `scripts/`) | pushed, but many changes not committed |
 | Link: results | `outputs/` + trained weights `data/models/**/*.pt` (~34 MB), all on GitHub | done |

@@ -14,7 +14,7 @@
 
 | Form field | Link |
 |---|---|
-| Downloaded literature | https://github.com/virtualadhikari1993/beltpulse/tree/main/literature (one-click PDF link for all 14 papers) |
+| Downloaded literature | https://drive.google.com/drive/folders/1qKQjC6lns9W2oE3kEQQw-povBJxNtSt7 (Google Drive folder with the papers) · https://github.com/virtualadhikari1993/beltpulse/tree/main/literature (one-click PDF links and summaries) |
 | Dataset | https://data.mendeley.com/datasets/s25x2bnshz/1 (raw videos) · https://github.com/virtualadhikari1993/beltpulse/tree/main/data (our labels and metadata) |
 | Code | https://github.com/virtualadhikari1993/beltpulse/tree/main/src |
 | Results | https://github.com/virtualadhikari1993/beltpulse/tree/main/outputs (all results) · https://github.com/virtualadhikari1993/beltpulse/tree/main/data/models (trained weights) |
