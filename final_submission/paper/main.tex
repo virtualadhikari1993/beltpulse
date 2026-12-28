@@ -27,11 +27,9 @@ ai26mtech12002@iith.ac.in}}
 \maketitle
 
 \begin{abstract}
-Foreign objects such as wood, plastic, tools and wrong ore types on an iron-ore conveyor belt damage crushers and lower product quality. A camera above the belt can spot them, but a single frame often fails: a glare spot or motion blur can hide the object completely.
-The belt, however, moves at a speed that can be measured from the video, so the same object appears in several frames at a predictable position.
-We present BeltPulse-Net, a system that (i)~measures the belt shift by phase correlation, (ii)~builds square-level location labels for a public dataset that has none, using LLM-drawn keyframe boxes copied along the belt and reviewed by eye, and (iii)~aligns 3 or 8 frames by the belt shift and fuses their frozen ResNet-18 features with a small 269k-parameter attention network.
-On five test videos never seen in training, every belt-aligned multi-view model beats the single-frame model. With 8 views, object IoU rises from 0.622 to 0.682 and the share of glare-hidden object squares that are found rises from 0.81 to 0.88. Belt alignment alone adds up to 0.04 IoU at no training cost.
-Learned cross-frame attention matches simple feature averaging in accuracy (0.626 vs.\ 0.620 over three seeds) with a three times smaller spread across seeds, and, without any glare label, gives a glared view about a third of the weight of a clean view at the same square. The 3-view network runs at about 100 frames per second on a laptop GPU, enough to score every second frame of the 120\,fps camera.
+Foreign objects such as wood, plastic, tools and wrong ore types on an iron-ore conveyor belt damage crushers and lower product quality. A camera above the belt can spot them, but in a single frame a glare spot or motion blur can hide the object completely. The belt, however, moves at a speed that can be measured from the video, so the same object appears in neighbouring frames at a predictable position.
+We ask whether this measured motion can be used to align neighbouring frames so that a lightweight model detects foreign objects more reliably when the target frame is degraded. BeltPulse-Net measures the belt shift by phase correlation, aligns 3 or 8 frames by it, and fuses their frozen ResNet-18 features in a small network of about 270k parameters. Because the public dataset gives no object positions, we also build square-level location labels for it.
+On five test videos never seen in training, every trained belt-aligned fusion model beats the single-frame model on pooled object IoU; with 8 views, IoU rises from 0.622 to 0.682 and recall under glare from 0.81 to 0.88. Belt alignment alone adds up to 0.04 IoU. Learned cross-frame attention does not beat simple feature averaging in accuracy (0.626 vs.\ 0.620 over three seeds). The 3-view model reaches about 100 frames per second of inference throughput on a laptop GPU, excluding preprocessing and the look-ahead latency of future frames.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -64,12 +62,17 @@ The belt itself offers a way out. It moves steadily in one direction at a speed 
 
 \textit{Gap.} The belt detectors we reviewed decide from a single frame, and we are not aware of a belt foreign-object detector that aligns frames by the belt's own, measured motion before fusing their features. On a belt, motion is almost a known rigid shift, so the alignment that FGFA and STSN learn can be computed by physics, leaving the network only the decision of \emph{which} views to trust.
 
+\subsection{Research question}
+The question this project answers is not simply whether several frames help, but:
+\begin{quote}
+\itshape Can measured conveyor-belt motion be used to align neighbouring frames, allowing a lightweight model to detect foreign objects more reliably when the target frame is degraded?
+\end{quote}
+
 \subsection{Contributions}
 \begin{enumerate}
-\item Square-level location labels for a public iron-ore belt dataset, built from LLM-drawn keyframe boxes copied along the belt with the measured shift, corrected where objects roll, and reviewed by eye (2,949 frames, 3,355 boxes).
-\item Parameter-free kinematic alignment of 3 or 8 frames from the phase-correlation belt shift.
-\item A controlled comparison of five fusion models and a single-frame reference that share the same small network (about 270k parameters), plus voting baselines, with 3 and 8 views and, for the two main models, three seeds.
-\item Evidence that belt-aligned fusion beats a single frame under synthetic glare and on a test video with real glare, motion blur and rolling, and an analysis of what cross-frame attention learns.
+\item \textit{Data.} Object-location labels for a public iron-ore belt dataset that had only frame-level flags: LLM-drawn keyframe boxes copied along the belt with the measured shift, corrected where objects roll, and reviewed by eye (2,949 frames, 3,355 boxes).
+\item \textit{Method.} Parameter-free kinematic alignment of 3 or 8 frames by the phase-correlation belt shift, before multi-frame feature fusion (averaging or learned cross-frame attention) in a small network of about 270k parameters.
+\item \textit{Experiments.} A controlled comparison of five fusion models, a single-frame reference and voting baselines that share one network, with 3 and 8 views and three seeds for the two main models. It shows that alignment matters and that simple feature averaging is competitive with learned attention.
 \end{enumerate}
 
 %% ======================================================================
@@ -85,9 +88,9 @@ The belt itself offers a way out. It moves steadily in one direction at a speed 
 \subsection{Problem statement and goals}
 \textit{Input:} frame $t$ of an overhead belt video, together with $V-1$ neighbouring frames ($V=3$ or $8$).
 \textit{Output:} an impurity score for every square of a $22\times40$ grid for frame $t$. Each square is 16\,px in the resized $640\times352$ image the network sees, i.e.\ about 32\,px in the original $1280\times720$ frame.
-\textit{Specific goals:}
+\textit{Specific goals}, which break the research question down:
 (G1) detect foreign objects when the target frame is spoiled by glare or motion blur;
-(G2) cope with objects that roll and so do not move exactly with the belt;
+(G2) tolerate objects that roll and so do not move exactly with the belt;
 (G3) measure whether physics-based alignment and learned cross-frame attention help, against fixed-rule fusion and voting;
 (G4) stay fast enough for a live belt.
 
@@ -199,6 +202,7 @@ The loss is weighted binary cross-entropy (object squares $\times5$, since they 
 
 %% ======================================================================
 \section{Results}
+We evaluate at three levels: pooled over all test samples of the five test videos (Table~\ref{tab:main}); per test video, including the hard real-glare video \texttt{jaspilito\_4} (Table~\ref{tab:video}); and false alarms on the ore-only video \texttt{iron\_ore\_4} (Table~\ref{tab:video}). Only the 3-view \texttt{avg} and \texttt{beltpulse} runs have three seeds. All 8-view numbers come from one seed, so small differences between 8-view methods should not be read as meaningful.
 
 \begin{table}[t]
 \caption{Test results on five unseen videos. IoU = object IoU, Rg = recall under glare. 3-view numbers are seed 0; best value per column in bold. With 3 views, 2-of-$N$ equals the majority vote.}
@@ -227,7 +231,7 @@ model & IoU & AP & Rg & IoU & AP & Rg \\
 \end{table}
 
 \subsection{Multi-view fusion beats the single frame (G1)}
-Table~\ref{tab:main} gives the main results. With three views, every trained multi-view model beats the single frame. Feature averaging gains $+0.075$ IoU at seed~0 (0.658 vs.\ 0.583; $+0.037$ averaged over three seeds), and recall under glare rises from 0.64 to 0.85. The aligned fusion models \texttt{avg}, \texttt{beltpulse} and \texttt{glareskip} also beat every vote on single-frame answers (best vote 0.620); \texttt{median} ties it and \texttt{noalign} falls just below. The OR vote finds the most hidden squares (0.91) but raises false alarms by 1.7$\times$. With eight views the gains grow: feature averaging reaches 0.682 IoU and 0.892 AP, and cross-frame attention reaches 0.666. Both also beat the single frame on each of the four object videos (Table~\ref{tab:video}), so the gain does not hinge on one video. Voting catches up at $V=8$, because the few glared views of a sample are outvoted by the clean ones: the mean vote (0.671) overtakes every fusion model except averaging. Moving from 3 to 8 views helps every trained multi-view model (Fig.~\ref{fig:views}), least of all \texttt{noalign}, which at $V=8$ is only 0.004 above the single frame, well within seed noise.
+Table~\ref{tab:main} gives the main results. With three views, every trained multi-view model beats the single frame on pooled test IoU. Feature averaging gains $+0.075$ IoU at seed~0 (0.658 vs.\ 0.583; $+0.037$ averaged over three seeds), and recall under glare rises from 0.64 to 0.85. The aligned fusion models \texttt{avg}, \texttt{beltpulse} and \texttt{glareskip} also beat every vote on single-frame answers (best vote 0.620); \texttt{median} ties it and \texttt{noalign} falls just below. The OR vote finds the most hidden squares (0.91) but raises false alarms by 1.7$\times$. With eight views the gains grow: feature averaging reaches 0.682 IoU and 0.892 AP, and cross-frame attention reaches 0.666. Both also beat the single frame on each of the four object videos (Table~\ref{tab:video}), so the gain does not hinge on one video. Voting catches up at $V=8$, because the few glared views of a sample are outvoted by the clean ones: the mean vote (0.671) overtakes every fusion model except averaging. Moving from 3 to 8 views helps every trained multi-view model (Fig.~\ref{fig:views}), least of all \texttt{noalign}, which at $V=8$ is only 0.004 above the single frame, well within seed noise.
 
 \begin{figure}[t]
 \centering
@@ -240,7 +244,7 @@ Table~\ref{tab:main} gives the main results. With three views, every trained mul
 The only difference between \texttt{noalign} and \texttt{beltpulse} is the physics shift. It adds $+0.020$ IoU with 3 views and $+0.040$ with 8. The effect is largest on \texttt{canga3}, where the belt moves fast: 0.730 vs.\ 0.612 (3 views) and 0.726 vs.\ 0.607 (8 views), with about 1,600 instead of 3,800 false-alarm squares (8 views). Without alignment, the 8-view attention model falls below the single frame on three of the four object videos (Table~\ref{tab:video}), and pooled over all videos it is level with it (0.626 vs.\ 0.622).
 
 \subsection{Cross-frame attention vs.\ feature averaging (G3)}
-At seed~0, averaging looks clearly better (0.658 vs.\ 0.635). Over three seeds the picture changes (Table~\ref{tab:seeds}). The two are equally accurate, since the 0.006 gap lies well inside the seed-to-seed spread, but the spread of attention is about three times smaller (sd 0.011 vs.\ 0.033; with three seeds this is indicative, not proven). For seeds 0 and 1, attention also gives fewer false alarms on four of the five test videos (for example \texttt{things\_3}: about 2,900 vs.\ 5,400--6,300 squares on seeds 1--2), but not for seed~2, and with 8 views it gives more false alarms than averaging (Table~\ref{tab:video}). Averaging keeps a slightly higher recall under glare (0.85--0.87 vs.\ 0.77--0.83).
+At seed~0, averaging looks clearly better (0.658 vs.\ 0.635). Over three seeds the picture changes (Table~\ref{tab:seeds}). Attention reaches accuracy comparable to averaging: the 0.006 gap lies well inside the seed-to-seed spread, so neither is shown to be better. The observed seed-to-seed standard deviation of attention is about three times lower (0.011 vs.\ 0.033), but three seeds are too few to show that attention is more stable in general. For seeds 0 and 1, attention also gives fewer false alarms on four of the five test videos (for example \texttt{things\_3}: about 2,900 vs.\ 5,400--6,300 squares on seeds 1--2), but not for seed~2, and with 8 views it gives more false alarms than averaging (Table~\ref{tab:video}). Averaging keeps a slightly higher recall under glare (0.85--0.87 vs.\ 0.77--0.83).
 
 \begin{table}[t]
 \caption{Test object IoU across three seeds (3 views)}
@@ -257,7 +261,7 @@ model & seed 0 & seed 1 & seed 2 & mean $\pm$ sd \\
 \end{table}
 
 \subsection{Real glare, motion blur and rolling (G1, G2)}
-\texttt{jaspilito\_4} has real glare, strong blur and two rolling intervals; about half of its test samples also carry synthetic glare. With 8 views, \texttt{avg}, \texttt{median} and \texttt{beltpulse} reach 0.73--0.75 IoU against 0.705 for the single frame (Table~\ref{tab:video}). The mean vote does as well (0.756), so on this video the gain comes from aligning several views rather than from learned weights. With 3 views the trained fusion models reach 0.70--0.74 against 0.628 (best: \texttt{median}, 0.735). The larger $7\times7$ window may help attention follow objects that drift off the belt path, but we did not test this separately. The fixed whiteness rule of \texttt{glareskip} breaks down here with 8 views (0.538, against 0.716 with 3 views): with several glared views per sample, it drops views that still show the object. Fig.~\ref{fig:example} shows a typical synthetic-glare case: the single-frame model marks much of the glare blob as an object, the multi-view model far less.
+\texttt{jaspilito\_4} has real glare, strong blur and two rolling intervals; about half of its test samples also carry synthetic glare. With 8 views, \texttt{avg}, \texttt{median} and \texttt{beltpulse} reach 0.73--0.75 IoU against 0.705 for the single frame (Table~\ref{tab:video}). The mean vote does as well (0.756), so on this video the gain comes from aligning several views rather than from learned weights. With 3 views the trained fusion models reach 0.70--0.74 against 0.628 (best: \texttt{median}, 0.735). The alignment search window and the label corrections accommodate moderate object motion relative to the belt, and the larger $7\times7$ window may help attention follow objects that drift off the belt path. Performance on this video, which contains rolling intervals, is encouraging, but rolling-specific detection accuracy has not been evaluated separately. The fixed whiteness rule of \texttt{glareskip} breaks down here with 8 views (0.538, against 0.716 with 3 views): with several glared views per sample, it drops views that still show the object. Fig.~\ref{fig:example} shows a typical synthetic-glare case: the single-frame model marks much of the glare blob as an object, the multi-view model far less.
 
 \begin{figure*}[t]
 \centering
@@ -296,14 +300,14 @@ At every object square where some view is glared, we compare the weight of the g
 \label{fig:attn}
 \end{figure}
 
-\subsection{False alarms and speed (G4)}
-False alarms stay low. Even the highest count on the ore-only video, 518 squares for \texttt{beltpulse} with 8 views, is 0.3\% of the squares scored. On the laptop RTX~3050, the frozen backbone plus the 3-view model take about 10\,ms per frame (97--102 frames per second, float32 or float16), and with the 8-view model 15--18\,ms (55--68\,fps). Neither keeps up with every frame of the 120\,fps camera. Scoring every second frame (60\,fps) is enough for the 3-view model and nearly for the 8-view one, and loses little, since at 48\,px per frame an object stays in view for at least 27 frames. Phase correlation and decoding are not included in these times.
+\subsection{False alarms, speed and latency (G4)}
+False alarms stay low. Even the highest count on the ore-only video, 518 squares for \texttt{beltpulse} with 8 views, is 0.3\% of the squares scored. On the laptop RTX~3050, the frozen backbone plus the 3-view model take about 10\,ms per frame (97--102 frames per second of inference throughput, float32 or float16), and with the 8-view model 15--18\,ms (55--68\,fps). Neither keeps up with every frame of the 120\,fps camera, but the 3-view model can process a 60\,fps stream of every second frame, and the 8-view model nearly can. This loses little, since at 48\,px per frame an object stays in view for at least 27 frames. Throughput is not latency: the symmetric window needs the future frame $t+k$ (3 views) or $t+4k$ (8 views), so a prediction for frame $t$ waits up to 12 or 48 frames (0.1 or 0.4\,s) on a slow belt. End-to-end performance also depends on phase correlation and frame decoding, which these timings exclude.
 
 %% ======================================================================
 \section{Discussion}
 
 \subsection{Interpretation}
-The results support the central idea: on a conveyor belt, motion is known physics, and using it is cheaper and more reliable than learning it. Alignment costs no parameters, yet it separates a multi-view model that clearly helps (\texttt{beltpulse}, $+0.044$ over the single frame with 8 views) from one that barely helps (\texttt{noalign}, $+0.004$, and below the single frame on three of four object videos). Once views are aligned, even a plain feature average is a very strong fusion rule, and with eight views a mean vote on aligned views comes close to it. Learned attention does not beat averaging on accuracy. Its advantages are a smaller spread across seeds and a readable trust weight per view, which an operator can inspect; its false alarms are not lower in general. Fixed hand-made rules such as \texttt{glareskip} work with 3 views but break down when several views of a sample are glared.
+On this dataset, the results answer the research question positively. In this conveyor-belt setting, the dominant motion can be estimated with a simple, parameter-free technique, so no general motion model has to be learned. Alignment costs no parameters, yet it separates a multi-view model that clearly helps (\texttt{beltpulse}, $+0.044$ over the single frame with 8 views) from one that barely helps (\texttt{noalign}, $+0.004$, and below the single frame on three of four object videos). Once views are aligned, even a plain feature average is a very strong fusion rule, and with eight views a mean vote on aligned views comes close to it. Learned attention reaches comparable accuracy to averaging, not higher. What it adds is a lower observed seed spread (three runs) and a readable trust weight per view, which an operator can inspect; its false alarms are not lower in general. Fixed hand-made rules such as \texttt{glareskip} work with 3 views but break down when several views of a sample are glared.
 
 \subsection{Limitations}
 (i)~LLM boxes are accurate to about $\pm$30--50\,px (a visual estimate). They were reviewed by eye, but square-level IoU is still limited by box precision.
@@ -311,25 +315,27 @@ The results support the central idea: on a conveyor belt, motion is known physic
 (iii)~Most glare is synthetic, made by the same generator in training and test; \texttt{jaspilito\_4} is the only real-glare test video, and half of its samples also carry synthetic glare. Blur and rolling are not scored separately.
 (iv)~Validation IoU (0.71--0.77) is above test ($\approx$0.65): the test videos are harder, validation has only three videos, and the checkpoint is chosen on validation.
 (v)~Counting objects from connected regions is weak (1.63 regions per single object), so the output is an impurity map rather than an object count.
-(vi)~Using future views adds $k$ (3 views) or $4k$ (8 views) frames of latency in live use.
-(vii)~Labels are copied with the same belt shift that the aligned models use, which may favour them where objects roll.
+(vi)~Using future views adds $k$ (3 views) or $4k$ (8 views) frames of look-ahead latency in live use.
+(vii)~The same phase-correlation belt shift is used both to copy labels and to align features, so annotation errors may be correlated with the alignment. This could favour belt-aligned models, particularly in intervals where objects move independently of the belt. An independently annotated subset would help quantify this effect.
 (viii)~On a nearly stopped belt ($k$ capped at 12) the views barely differ, so synthetic glare on only one of them is unrealistic.
 
 \subsection{What I learned}
 \begin{itemize}
-\item \textbf{Domain physics is a strong prior.} A parameter-free shift from phase correlation did what flow networks learn in general video, and it made the difference between fusion that clearly helps and fusion that barely helps.
-\item \textbf{Simple baselines must be run, and run fairly.} Feature averaging matched a learned attention model. Giving every model the same network and training budget was what made this comparison meaningful.
-\item \textbf{One seed can mislead.} At seed~0, averaging looked 0.023 better; over three seeds the two models were equal, and stability became the real difference. Seed variance should be reported before claims are made.
-\item \textbf{Labels can be built when none exist.} LLM keyframes plus physics propagation turned frame-level flags into 3,355 boxes, but checking them by eye and the rolling correction were essential, because physics alone fails exactly where objects roll.
-\item \textbf{Split by video and keep a real hard case.} A video-level split and a real-glare test video exposed failures (\texttt{glareskip} on the hardest video, the validation--test gap) that random frame splits would have hidden.
-\item \textbf{Combine features, not decisions}, when views are few. With three views, aligned feature averaging and attention beat every vote; with eight, a mean vote comes close to the best fusion.
+\item \textbf{Exploit domain knowledge.} A physical constraint, the belt's rigid shift, measured without parameters, replaced the motion that general video detectors must learn.
+\item \textbf{Establish strong baselines.} With the same network and training budget for every model, plain feature averaging matched learned attention.
+\item \textbf{Validate experimental robustness.} One seed made averaging look 0.023 better; three seeds showed a tie. The video-level split and a real hard test video exposed failures (\texttt{glareskip}, the validation--test gap) that a random frame split would have hidden.
+\item \textbf{Understand data limitations.} LLM keyframes plus physics turned frame flags into 3,355 boxes, but physics alone fails where objects roll, and labels copied with the model's own belt shift can bias the evaluation.
 \end{itemize}
 
 %% ======================================================================
 \section{Conclusion and Future Work}
-BeltPulse-Net shows that a conveyor belt's own measurable motion can be used to align several frames, so that glare, motion blur and rolling in one frame no longer hide a foreign object. Every belt-aligned multi-view model beat the single-frame model on unseen videos (best object IoU 0.682 vs.\ 0.622; recall under glare 0.88 vs.\ 0.81). Belt alignment added up to 0.04 IoU for free, and learned cross-frame attention matched feature averaging with a three times smaller seed spread and readable trust weights. The 3-view network runs at about 100\,fps on a laptop GPU, enough to score every second camera frame.
+On this dataset, the answer to the research question is yes. Aligning neighbouring frames by the measured belt motion lets a lightweight model recover foreign objects hidden by glare and blur in the target frame, while tolerating moderate deviations from belt motion. All trained belt-aligned fusion models outperform the single-frame model on pooled test IoU (best 0.682 vs.\ 0.622), and alignment alone adds up to 0.04 IoU. In our experiments, alignment mattered more than how sophisticated the fusion was.
 
-\textit{Future work:} (1)~a causal version that uses only past frames, for live use without latency; (2)~a separate score for rolling intervals; (3)~more 8-view seeds; (4)~stronger frozen backbones such as DINOv2; (5)~an ablation of the spatial transformer, which with its position embeddings holds 59\% of the parameters; (6)~choosing the decision threshold for a target recall or false-alarm rate; (7)~a faster model (e.g.\ TensorRT, smaller windows) and an end-to-end timing that includes phase correlation; (8)~validation on real plant video.
+\textit{Future work.}
+\textit{Real-time deployment:} a causal version that uses only past frames, so it never waits for future frames; a faster model (e.g.\ TensorRT, smaller windows) and an end-to-end timing that includes phase correlation and decoding.
+\textit{Robustness:} a separate score for rolling intervals, and validation on real plant video.
+\textit{Model improvements:} stronger frozen backbones such as DINOv2, and an ablation of the spatial transformer, which with its position embeddings holds 59\% of the parameters.
+\textit{Experimental validation:} more 8-view seeds; a decision threshold chosen for a target recall and false-alarm rate; and an independently annotated test subset, to measure the label--alignment bias of limitation~(vii).
 
 {\raggedright\textit{Resources.} Code, labels, trained weights, all results and one-click links to the literature:\\ \repo\\ Dataset: \url{https://data.mendeley.com/datasets/s25x2bnshz/1}\par}
 

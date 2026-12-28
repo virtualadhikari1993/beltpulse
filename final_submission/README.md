@@ -4,7 +4,7 @@
 
 | File | What it is |
 |---|---|
-| [BeltPulse_Report.pdf](BeltPulse_Report.pdf) | Final report: IEEE conference format, 6 pages |
+| [BeltPulse_Report.pdf](BeltPulse_Report.pdf) | Final report: IEEE conference format, 7 pages |
 | [BeltPulse_Slides.pptx](BeltPulse_Slides.pptx) | Slides: 12, one section each for motivation, prior work, problem, dataset, method (2), results (3), discussion and learning, conclusion and future work |
 | [BeltPulse_Slides.pdf](BeltPulse_Slides.pdf) | PDF copy of the slides, easy to view on GitHub |
 | [paper/](paper/) | LaTeX source of the report (`main.tex`) and its figures |

@@ -293,3 +293,14 @@ Implemented as step 08 (`src/08_explain_attention.py`, `docs/08_attention_explai
 **How:** train the head on the simulated-glare masks from step 04 (free labels), then feed the mask as an extra input or attention bias to the cross-frame stage.
 
 **Effort:** ~1 day. **Status:** idea.
+
+---
+
+## E20. Independently annotated test subset (label/alignment bias check)
+**What:** draw boxes by hand, without the belt-shift propagation, on a few hundred test frames (especially the rolling intervals of `jaspilito_4`), and score every model against them as well as against the propagated labels.
+
+**Why:** the same phase-correlation belt shift is used both to copy labels and to align features, so label errors may favour the belt-aligned models where objects move on their own (report limitation vii; raised in the external review, `docs/15_external_review_response.md`).
+
+**How:** sample frames far from keyframes and inside the rolling intervals; label them blind to the propagated boxes; report IoU on both label sets and the gap per model.
+
+**Effort:** ~1 day of labelling. **Status:** idea.
